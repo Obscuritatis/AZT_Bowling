@@ -682,7 +682,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
       spelers: sp, beker: beker,
       zonderMV: sp.filter(function (s) { return !s.mv; }).length,
       spel1: sp.length > 0 && sp.every(function (s) { return s.s1 != null; }),
-      spel2: sp.length > 0 && sp.every(function (s) { return s.s2 != null; }),
+      spel2: (beker.length ? beker : sp).length > 0 && (beker.length ? beker : sp).every(function (s) { return s.s1 != null && s.s2 != null; }),
       bekerOk: beker.length === BEKER
     };
   }
@@ -900,7 +900,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     var k = el("div", { class: "winnaar" + (hoofd ? " hoofd" : "") }, [el("span", { class: "titel", text: titel })]);
     k.appendChild(svg(KEGEL));
     if (!item) { k.appendChild(el("p", { class: "leegtekst", style: "margin:0", text: leegtekst })); return k; }
-    if (hoofd) k.appendChild(el("span", { class: "strike", text: "STRIKE! Aan de leiding" }));
+    if (hoofd) k.appendChild(el("span", { class: "strike", text: hoofd }));
     k.appendChild(el("div", { class: "naam", text: item.naam }));
     k.appendChild(el("div", { class: "score" }, [String(item.tot), el("small", { text: "punten" })]));
     k.appendChild(el("div", { class: "detail", text: detail }));
@@ -979,7 +979,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     ]));
     var voorlopig = f.eind || ouder ? "" : " (voorlopig)";
     doos.appendChild(el("div", { class: "winnaars" }, [
-      winnaarKaart("Guy Jooris Trofee" + voorlopig, ploegWin, true, ploegWin ? "Baan " + ploegWin.baan + " · " + ploegWin.spelers.join(", ") : "", "Nog geen ploeg met 4 aangeduide spelers."),
+      winnaarKaart("Guy Jooris Trofee" + voorlopig, ploegWin, voorlopig ? "STRIKE! Aan de leiding" : "STRIKE! Winnaar", ploegWin ? "Baan " + ploegWin.baan + " · " + ploegWin.spelers.join(", ") : "", "Nog geen ploeg met 4 aangeduide spelers."),
       winnaarKaart("Beste speler" + voorlopig, M[0], false, M[0] ? M[0].ploeg + " · " + M[0].s1 + " + " + (M[0].s2 == null ? "…" : M[0].s2) : "", "Nog geen mannelijke speler met een score."),
       winnaarKaart("Beste speelster" + voorlopig, V[0], false, V[0] ? V[0].ploeg + " · " + V[0].s1 + " + " + (V[0].s2 == null ? "…" : V[0].s2) : "", "Nog geen vrouwelijke speler met een score.")
     ]));
