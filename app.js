@@ -4,7 +4,7 @@
   var AANTAL_BANEN = 12, SPELERS = 8, BEKER = 4, MAX_SCORE = 300;
   var START_JAAR = 2027, EDITIE_KEY = "azt-bowling-editie";
   var editie = (function () { try { var j = +localStorage.getItem(EDITIE_KEY); return j >= 2000 ? j : START_JAAR; } catch (e) { return START_JAAR; } })();
-  var edities = [editie], bekeken = null, archief = {}, datums = {};
+  var edities = [editie], bekeken = null, archief = {}, datums = {}, uren = {};
   var LS = "azt-bowling-" + editie;
 
   /* ---------- toestand ---------- */
@@ -129,6 +129,7 @@
       if (lijst && Array.isArray(lijst.edities)) {
         edities = lijst.edities.map(Number).filter(function (j) { return j >= 2000; });
         datums = lijst.datums && typeof lijst.datums === "object" ? lijst.datums : {};
+        uren = lijst.uren && typeof lijst.uren === "object" ? lijst.uren : {};
         var huidig = +lijst.huidig || Math.max.apply(null, edities);
         // Kijkers volgen altijd de huidige editie; de beheerder ook, tenzij hij zelf een nieuwere startte.
         if (huidig !== editie && (alleenLezen || (huidig > editie && !ongepubliceerd))) wisselEditie(huidig);
@@ -594,20 +595,43 @@
     }
     if (bekeken) metBanen(bekeken.banen, tekenUitslagIntern); else tekenUitslagIntern();
   }
+  var aftelTimer = null;
+  function aftelDoel() {
+    var iso = datums[editie]; if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return null;
+    var u = /^\d{2}:\d{2}$/.test(uren[editie] || "") ? uren[editie] : "00:00";
+    var d = new Date(iso + "T" + u + ":00"); return isNaN(d) ? null : d;
+  }
   function aftelKaart() {
-    var iso = datums[editie], d = iso ? new Date(iso + "T00:00:00") : null, nu = new Date(); nu.setHours(0, 0, 0, 0);
-    var n = d && !isNaN(d) ? Math.round((d - nu) / 864e5) : null;
-    var datum = d && !isNaN(d) ? d.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Bowlingcompetitie " + editie;
-    var tel = [];
-    if (n != null && n > 0) tel.push(el("div", null, [el("b", { text: String(n) }), el("span", { text: n === 1 ? "dag" : "dagen" })]));
-    tel.push(el("div", null, [el("b", { text: String(AANTAL_BANEN) }), el("span", { text: "banen" })]));
-    tel.push(el("div", null, [el("b", { text: String(edities.length) }), el("span", { text: "edities" })]));
-    return el("div", { class: "aftel" }, [
-      el("span", { class: "t", text: n === 0 ? "Vandaag" : "Volgende editie" }),
+    var doel = aftelDoel();
+    var datum = doel ? doel.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Bowlingcompetitie " + editie;
+    if (doel && uren[editie]) datum += " · " + uren[editie].replace(":", ".") + " uur";
+    var vak = function (id, naam) { return el("div", null, [el("b", { id: id, text: "–" }), el("span", { id: id + "-n", text: naam })]); };
+    var kaart = el("div", { class: "aftel" }, [
+      el("span", { class: "t", id: "aftel-t", text: "Volgende editie" }),
       el("h2", { text: datum.charAt(0).toUpperCase() + datum.slice(1) }),
-      el("div", { class: "tel" }, tel),
-      el("p", { text: "De scores verschijnen hier live tijdens de bowlingavond." })
+      doel ? el("div", { class: "tel", id: "aftel-tel" }, [vak("aftel-d", "dagen"), vak("aftel-u", "uren"), vak("aftel-m", "minuten"), vak("aftel-s", "seconden")]) : null,
+      el("p", { id: "aftel-p", text: "De scores verschijnen hier live tijdens de bowlingavond." })
     ]);
+    clearInterval(aftelTimer);
+    if (doel) { setTimeout(tikAftel, 0); aftelTimer = setInterval(tikAftel, 1000); }
+    return kaart;
+  }
+  function tikAftel() {
+    var doel = aftelDoel(), d = document.getElementById("aftel-d");
+    if (!doel || !d) { clearInterval(aftelTimer); return; }
+    var ms = doel - new Date();
+    if (ms <= 0) {
+      document.getElementById("aftel-tel").hidden = true;
+      document.getElementById("aftel-t").textContent = "Het is zover!";
+      document.getElementById("aftel-p").textContent = "Veel spelersgeluk! De eerste scores verschijnen hier zodra ze ingevuld zijn.";
+      clearInterval(aftelTimer); return;
+    }
+    var s = Math.floor(ms / 1000), w = [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60];
+    var n = [["dag", "dagen"], ["uur", "uren"], ["minuut", "minuten"], ["seconde", "seconden"]];
+    ["d", "u", "m", "s"].forEach(function (k, i) {
+      document.getElementById("aftel-" + k).textContent = i ? String(w[i]).padStart(2, "0") : String(w[i]);
+      document.getElementById("aftel-" + k + "-n").textContent = n[i][w[i] === 1 ? 0 : 1];
+    });
   }
   function laadEditie(jaar) {
     if (jaar === editie) return Promise.resolve(banen);

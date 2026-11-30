@@ -280,8 +280,9 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
 .aftel .t{font-family:var(--font-kop);font-weight:800;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
 .aftel h2{font-size:clamp(1.4rem,4vw,2rem);margin:0}
 .aftel .tel{display:flex;gap:10px;flex-wrap:wrap}
-.aftel .tel div{background:rgba(255,255,255,.14);border-radius:12px;padding:10px 14px;min-width:74px;text-align:center}
-.aftel .tel b{display:block;font-family:var(--font-kop);font-weight:800;font-size:1.8rem;line-height:1}
+.aftel .tel{display:grid;grid-template-columns:repeat(4,minmax(0,96px));gap:8px}
+.aftel .tel div{background:rgba(255,255,255,.14);border-radius:12px;padding:10px 6px;text-align:center}
+.aftel .tel b{display:block;font-family:var(--font-kop);font-weight:800;font-size:clamp(1.5rem,5vw,2.2rem);line-height:1;font-variant-numeric:tabular-nums}
 .aftel .tel span{font-size:.75rem;opacity:.85}
 .aftel p{margin:0;opacity:.9}
 .sleutel-waarschuwing{margin:8px 0 0;max-width:46ch;text-align:left}
