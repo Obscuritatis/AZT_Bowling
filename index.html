@@ -227,6 +227,8 @@ body.groot .winnaar .score{font-size:4rem}
 @media (max-width:900px){
   .winnaars,.lijsten{grid-template-columns:1fr}
 }
+/* Groot-scherm-knop enkel op laptop en computer, niet op smartphone of tablet */
+@media (max-width:900px),(hover:none) and (pointer:coarse){#b-groot{display:none}}
 @media (max-width:600px){
   .logos img{height:44px}.logos img.ve{height:34px}
   .kop .wrap{padding-block:18px 70px}
