@@ -277,6 +277,27 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
 .pin{transform-box:fill-box;transform-origin:50% 100%}
 .rolbal{position:absolute;left:0;z-index:2;border-radius:50%;background:radial-gradient(circle at 32% 28%,#6b5d60 0,#2A1D1F 62%);box-shadow:0 3px 6px rgba(0,0,0,.25);pointer-events:none}
 .rolbal::after{content:"";position:absolute;width:13%;height:13%;border-radius:50%;background:#6b5d60;top:24%;left:30%;box-shadow:.32em .1em 0 #6b5d60}
+/* Ploeg bekijken vanuit de uitslag */
+.rang li.klik{cursor:pointer;transition:background .15s}
+.rang li.klik:hover,.rang li.klik:focus-visible{background:var(--rood-zacht);outline:none}
+.rang li.klik .wie b::after{content:" ›";color:var(--rood)}
+.paneel.smal{width:min(560px,100%)}
+.pt-rij{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pt-rij div{background:var(--vlak);border:1px solid var(--lijn);border-radius:12px;padding:10px 12px}
+.pt-rij span{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--grijs)}
+.pt-rij b{font-family:var(--font-kop);font-size:clamp(1.05rem,4.6vw,1.35rem);white-space:nowrap}
+.pt-rij div.rood{background:var(--rood);border-color:var(--rood);color:var(--wit)}
+.pt-rij div.rood span{color:rgba(255,255,255,.85)}
+table.ploegblad{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ploegblad th{white-space:nowrap;font-family:var(--font-kop);font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--grijs);text-align:right;padding:8px 6px;border-bottom:1px solid var(--lijn)}
+.ploegblad th:first-child,.ploegblad td:first-child{text-align:left}
+.ploegblad td{padding:9px 6px;border-bottom:1px solid var(--lijn);text-align:right}
+.ploegblad td:first-child b{display:block}
+.ploegblad td:first-child small{color:var(--grijs);font-size:.8rem}
+.ploegblad tr.trofee td:first-child b::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--rood);margin-right:7px;vertical-align:1px}
+.ploegblad td.tot{font-family:var(--font-kop);font-weight:800}
+.ploegblad tr.sectie-rij{background:var(--rood-zacht)}
+.ploegblad tr.sectie-rij td{color:var(--rood-donker);font-family:var(--font-kop);font-weight:800;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;text-align:left;padding:6px}
 </style>
 </head>
 <body>
@@ -433,6 +454,10 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     </ol>
     <button type="button" class="knop knop-rood" id="ios-ok" style="justify-self:start">Begrepen</button>
   </div>
+</div>
+
+<div class="overlay" id="ploeg-overlay" hidden>
+  <div class="paneel smal" role="dialog" aria-modal="true" aria-labelledby="ploeg-titel" id="ploeg-paneel"></div>
 </div>
 
 <div class="overlay" id="overlay" hidden>
@@ -925,12 +950,72 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     ]);
   }
   function ploegRij(p, i) {
-    return el("li", { class: p.ok ? null : "uit" }, [
+    var li = el("li", { class: (p.ok ? "" : "uit ") + "klik", tabindex: "0", role: "button", "aria-label": "Toon ploeg " + p.naam }, [
       el("span", { class: "pos", text: p.ok ? String(i + 1) : "–" }),
       el("span", { class: "wie" }, [el("b", null, [p.naam, p.gelijk ? el("span", { class: "gelijk", text: "ex aequo" }) : null]),
         el("span", { text: p.ok ? "Baan " + p.baan + " · " + p.spelers.join(", ") : "Baan " + p.baan + " · " + p.aantal + " van 4 spelers aangeduid" })]),
       el("span", { class: "pt" }, [el("span",{class:"pt-tot",text:String(p.tot)}), el("small", { class: "num", text: p.s1 + " | " + p.s2 })])
     ]);
+    li.addEventListener("click", function () { toonPloeg(p.baan); });
+    li.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toonPloeg(p.baan); } });
+    return li;
+  }
+  /* Ploeg bekijken: wie speelt er en hoe staan ze ervoor (alleen lezen). */
+  var ploegOpen = null, ploegFocus = null;
+  var ploegOverlay = document.getElementById("ploeg-overlay"), ploegPaneel = document.getElementById("ploeg-paneel");
+  function toonPloeg(nr) {
+    if (ploegOpen == null) ploegFocus = document.activeElement;
+    ploegOpen = nr; tekenPloeg();
+    ploegOverlay.hidden = false; document.body.style.overflow = "hidden";
+    var s = ploegPaneel.querySelector(".sluit"); if (s) s.focus();
+  }
+  function sluitPloeg() {
+    if (ploegOpen == null) return;
+    ploegOpen = null; ploegOverlay.hidden = true; document.body.style.overflow = "";
+    if (ploegFocus && ploegFocus.focus) ploegFocus.focus();
+  }
+  ploegOverlay.addEventListener("click", function (e) { if (e.target === ploegOverlay) sluitPloeg(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !ploegOverlay.hidden) sluitPloeg(); });
+  function tekenPloeg() {
+    if (ploegOpen == null) return;
+    var bron = bekeken ? bekeken.banen : banen, b = bron[ploegOpen];
+    if (!b) return sluitPloeg();
+    var lijst = metBanen(bron, ploegenLijst), p = null, plaats = 0, rang = 0;
+    lijst.forEach(function (x) { if (x.ok) rang++; if (x.baan === b.nr) { p = x; plaats = x.ok ? rang : 0; } });
+    var st = baanStatus(b);
+    var rij = function (s) {
+      var tot = (s.s1 || 0) + (s.s2 || 0);
+      return el("tr", { class: s.beker ? "trofee" : null }, [
+        el("td", null, [el("b", { text: s.naam.trim() }), el("small", { text: s.mv === "M" ? "Man" : s.mv === "V" ? "Vrouw" : "" })]),
+        el("td", { text: s.s1 == null ? "–" : String(s.s1) }),
+        el("td", { text: s.s2 == null ? "–" : String(s.s2) }),
+        el("td", { class: "tot", text: s.s1 == null && s.s2 == null ? "–" : String(tot) })
+      ]);
+    };
+    var opTotaal = function (a, c) { return ((c.s1 || 0) + (c.s2 || 0)) - ((a.s1 || 0) + (a.s2 || 0)); };
+    var trofee = st.beker.slice().sort(opTotaal), rest = st.spelers.filter(function (s) { return !s.beker; }).sort(opTotaal);
+    var body = [];
+    if (trofee.length) { body.push(el("tr", { class: "sectie-rij" }, [el("td", { colspan: "4", text: "Spelen voor de trofee" })])); trofee.forEach(function (s) { body.push(rij(s)); }); }
+    if (rest.length) { body.push(el("tr", { class: "sectie-rij" }, [el("td", { colspan: "4", text: trofee.length ? "Overige spelers" : "Spelers" })])); rest.forEach(function (s) { body.push(rij(s)); }); }
+    ploegPaneel.innerHTML = "";
+    ploegPaneel.appendChild(el("div", { class: "paneel-kop" }, [
+      el("button", { type: "button", class: "sluit", text: "Sluiten", onclick: sluitPloeg }),
+      el("div", { class: "soort", text: "Baan " + b.nr + (bekeken ? " · editie " + bekeken.jaar : "") }),
+      el("h2", { id: "ploeg-titel", text: ploegNaam(b) }),
+      svg('<svg class="golf" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0,120 L0,96 C320,40 760,0 1440,64 L1440,120 Z"/></svg>')
+    ]));
+    ploegPaneel.appendChild(el("div", { class: "paneel-body" }, [
+      el("div", { class: "pt-rij" }, [
+        el("div", null, [el("span", { text: "Plaats" }), el("b", { text: plaats ? plaats + "e" : "–" })]),
+        el("div", null, [el("span", { text: "Spel 1 | 2" }), el("b", { text: p ? p.s1 + " | " + p.s2 : "–" })]),
+        el("div", { class: "rood" }, [el("span", { text: "Trofeescore" }), el("b", { text: p ? String(p.tot) : "–" })])
+      ]),
+      p && !p.ok ? el("div", { class: "melding", text: "Deze ploeg heeft " + p.aantal + " van de 4 trofeespelers aangeduid en telt niet mee voor de trofee." }) : null,
+      st.spelers.length ? el("table", { class: "ploegblad" }, [
+        el("thead", null, [el("tr", null, ["Speler", "Spel 1", "Spel 2", "Totaal"].map(function (t) { return el("th", { text: t }); }))]),
+        el("tbody", null, body)
+      ]) : el("p", { class: "klein", text: "Nog geen spelers ingevuld." })
+    ]));
   }
   // Rekent op een andere editie door tijdelijk de banen te wisselen.
   function metBanen(andere, fn) { var echt = banen; banen = andere; try { return fn(); } finally { banen = echt; } }
@@ -983,6 +1068,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
       winnaarKaart("Beste speler" + voorlopig, M[0], false, M[0] ? M[0].ploeg + " · " + M[0].s1 + " + " + (M[0].s2 == null ? "…" : M[0].s2) : "", "Nog geen mannelijke speler met een score."),
       winnaarKaart("Beste speelster" + voorlopig, V[0], false, V[0] ? V[0].ploeg + " · " + V[0].s1 + " + " + (V[0].s2 == null ? "…" : V[0].s2) : "", "Nog geen vrouwelijke speler met een score.")
     ]));
+    if (ploegOpen != null) setTimeout(tekenPloeg, 0);
     doos.appendChild(el("div", { class: "lijsten" }, [
       el("section", { class: "lijst" }, [el("h3", { style: "font-size:1.1rem", text: "Ploegen" }), rangLijst(ploegen, "ploeg", ploegRij), meerKnop(ploegen, "ploeg")]),
       el("section", { class: "lijst" }, [el("h3", { style: "font-size:1.1rem", text: "Mannen" }), rangLijst(M, "M", spelerRij), meerKnop(M, "M")]),
