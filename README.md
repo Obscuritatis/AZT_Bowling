@@ -4,31 +4,33 @@ Iedereen ziet de uitslag en de spelregels live, zonder aan te melden.
 Alleen jij meldt je aan (e-mail en wachtwoord) om scores in te vullen.
 Alles is gratis. Reken op ongeveer 15 minuten.
 
-## 1. Firebase-project aanmaken (scores bewaren)
+## 1. Supabase-project aanmaken (scores bewaren)
 
-1. Ga naar https://console.firebase.google.com en meld je aan met een Google-account.
-2. Klik op **Project toevoegen**, noem het bijvoorbeeld `azt-bowling`. Google Analytics mag uit.
-3. Links in het menu: **Build > Firestore Database > Database maken**.
-   Kies locatie **europe-west1 (Belgium)** en **productiemodus**.
-4. Open in Firestore het tabblad **Regels**. Vervang alles door de inhoud van `firestore.rules`,
-   zet je eigen e-mailadres op de plaats van `JOUW_EMAIL_HIER` en klik op **Publiceren**.
-5. Links: **Build > Authentication > Aan de slag**. Zet **E-mail/wachtwoord** aan.
-6. In Authentication, tabblad **Gebruikers > Gebruiker toevoegen**: hetzelfde e-mailadres
-   als in stap 4 en een wachtwoord naar keuze. Dat is je beheerdersaccount.
-7. Klik op het tandwiel naast **Projectoverzicht > Projectinstellingen**. Onderaan bij
-   **Je apps** klik je op het web-icoon `</>`, geef een naam (bv. `bowling`) en klik op
-   **App registreren**. Je krijgt een blok `firebaseConfig = { apiKey: ..., ... }`.
-8. Neem die zes waarden over in `config.js` (in plaats van `VUL_IN`). Of stuur ze naar Claude,
-   dan doet Claude het. Deze gegevens zijn niet geheim: de regels uit stap 4 beschermen de scores.
+1. Ga naar https://supabase.com, klik op **Start your project** en meld je aan (bv. met GitHub).
+2. Klik op **New project**. Naam bv. `azt-bowling`, kies een databasewachtwoord (bewaar het)
+   en regio **West EU (Ireland)** of **Central EU (Frankfurt)**. Klik op **Create new project**.
+3. Links: **SQL Editor**. Open `supabase.sql` uit deze repository, vervang beide keren
+   `JOUW_EMAIL_HIER` door jouw e-mailadres, plak alles in de editor en klik op **Run**.
+4. Links: **Authentication > Users > Add user > Create new user**: hetzelfde e-mailadres
+   en een wachtwoord naar keuze. Vink **Auto Confirm User** aan. Dat is je beheerdersaccount.
+5. **Authentication > Sign In / Providers**: zet **Allow new users to sign up** uit,
+   zodat niemand anders een account kan maken.
+6. **Authentication > URL Configuration**: zet **Site URL** op
+   `https://obscuritatis.github.io/AZT_Bowling/`.
+7. **Project Settings > API** (of **Data API**): neem de **Project URL** en de **anon public** key
+   over in `config.js`. Of stuur ze naar Claude. Die twee zijn niet geheim: de regels uit stap 3
+   beschermen de scores. Deel nooit de **service_role** key.
+
+**Let op:** een gratis Supabase-project wordt gepauzeerd na een week zonder gebruik.
+Open een paar dagen voor de bowlingavond het Supabase-dashboard en klik zo nodig op
+**Restore project**. Je gegevens blijven bewaard.
 
 ## 2. App online (GitHub Pages)
 
 De app staat in deze repository en wordt via GitHub Pages gepubliceerd op
 **https://obscuritatis.github.io/AZT_Bowling/**
 
-1. Terug in Firebase: **Authentication > Instellingen > Geautoriseerde domeinen > Domein toevoegen**
-   en vul `obscuritatis.github.io` in (zonder https). Anders lukt aanmelden niet.
-2. Pas je iets aan in `config.js` op GitHub (potloodje > **Commit changes**), dan staat de nieuwe
+1. Pas je iets aan in `config.js` op GitHub (potloodje > **Commit changes**), dan staat de nieuwe
    versie na een minuutje online.
 
 ## 3. Gebruiken
@@ -37,7 +39,7 @@ De app staat in deze repository en wordt via GitHub Pages gepubliceerd op
 - Jij klikt rechtsboven op **Aanmelden**. Daarna zie je het tabblad **Invoer per baan**.
 - Onder **Beheer** kun je testgegevens laden om te oefenen en daarna **Alles wissen** voor de echte avond.
 
-## Testen zonder Firebase
+## Testen zonder Supabase
 
 Zolang `config.js` nog `VUL_IN` bevat, werkt de app in testmodus: alles wordt alleen
 bewaard in de browser waarin je de app opent.

@@ -359,9 +359,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
   <div class="paneel" role="dialog" aria-modal="true" aria-labelledby="paneel-titel" id="paneel"></div>
 </div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
 (function () {
@@ -424,8 +422,8 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
   lokaalLaden();
   zetOpslag("Bewaard op dit toestel", true);
 
-  /* ---------- Firebase: iedereen leest, enkel de beheerder schrijft ---------- */
-  var alleenLezen = false, geenToegang = false, auth = null;
+  /* ---------- Supabase: iedereen leest, enkel de beheerder schrijft ---------- */
+  var alleenLezen = false, geenToegang = false, sb = null;
   function zetAlleenLezen(aan) {
     alleenLezen = aan;
     document.body.classList.toggle("alleen-lezen", aan);
@@ -434,45 +432,63 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     var k = document.getElementById("b-login");
     if (k) { k.hidden = false; k.textContent = aan ? "Aanmelden" : "Afmelden"; }
   }
-  function startDb() {
-    var cfg = window.AZT_FIREBASE;
-    if (!cfg || !window.firebase || !cfg.apiKey || cfg.apiKey === "VUL_IN") { zetOpslag("Testmodus: bewaard op dit toestel", true); return; }
-    firebase.initializeApp(cfg);
-    var fs = firebase.firestore();
-    auth = firebase.auth();
-    db = fs;
-    zetAlleenLezen(true);
-    auth.onAuthStateChanged(function (u) { zetAlleenLezen(!u); });
-    var timer = setTimeout(function () { zetOpslag("Geen verbinding, probeer de pagina te herladen", true); }, 10000);
-    fs.collection("banen").onSnapshot(function (snap) {
-      clearTimeout(timer);
+  function pasToe(rijen) {
+    (rijen || []).forEach(function (x) {
+      var nr = x && +x.nr;
+      if (!nr || nr < 1 || nr > AANTAL_BANEN) return;
+      if (gewijzigd[nr] || bezig[nr]) return; // eigen wijziging onderweg
+      banen[nr] = normaliseer(nr, x);
+    });
+    lokaalBewaren();
+    if (open && !gewijzigd[open] && !document.getElementById("paneel").contains(document.activeElement)) tekenPaneel();
+    tekenAlles();
+  }
+  function haalAlles() {
+    return sb.from("banen").select("*").then(function (r) {
+      if (r.error) { zetOpslag("Geen verbinding met de scores", true); return; }
       zetOpslag("Live", false);
-      snap.docs.forEach(function (doc) {
-        var x = doc.data(); var nr = x && +x.nr;
-        if (!nr || nr < 1 || nr > AANTAL_BANEN) return;
-        if (gewijzigd[nr] || bezig[nr]) return;
-        banen[nr] = normaliseer(nr, x);
-      });
-      lokaalBewaren();
-      if (open && !gewijzigd[open] && !document.getElementById("paneel").contains(document.activeElement)) tekenPaneel();
-      tekenAlles();
-    }, function () { clearTimeout(timer); zetOpslag("Geen verbinding met de scores", true); });
+      pasToe(r.data);
+    });
+  }
+  function startDb() {
+    var cfg = window.AZT_SUPABASE;
+    if (!cfg || !window.supabase || !cfg.url || cfg.url === "VUL_IN") { zetOpslag("Testmodus: bewaard op dit toestel", true); return; }
+    sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+    // Zelfde vorm als de rest van de app verwacht: db.doc("banen/b01").set({...})
+    db = { doc: function (pad) {
+      return { set: function (d) {
+        return sb.from("banen").upsert({ nr: d.nr, afdeling: d.afdeling, spelers: d.spelers, bijgewerkt: d.bijgewerkt })
+          .then(function (r) { if (r.error) throw { code: r.error.code || "geweigerd" }; });
+      } };
+    } };
+    zetAlleenLezen(true);
+    sb.auth.getSession().then(function (r) { zetAlleenLezen(!(r.data && r.data.session)); });
+    sb.auth.onAuthStateChange(function (_e, sessie) { zetAlleenLezen(!sessie); });
+    haalAlles();
+    sb.channel("banen-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "banen" }, function (p) { if (p.new && p.new.nr) pasToe([p.new]); })
+      .subscribe(function (status) { if (status === "SUBSCRIBED") haalAlles(); });
+    // Na slaapstand of verloren verbinding: alles opnieuw ophalen.
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) haalAlles(); });
+    setInterval(haalAlles, 60000);
   }
 
   /* ---------- aanmelden ---------- */
   var login = document.getElementById("login");
   document.getElementById("b-login").addEventListener("click", function () {
-    if (!auth) return;
-    if (auth.currentUser) { auth.signOut(); return; }
+    if (!sb) return;
+    if (!alleenLezen) { sb.auth.signOut(); return; }
     login.hidden = false; document.getElementById("l-mail").focus();
   });
   document.getElementById("l-annuleer").addEventListener("click", function () { login.hidden = true; });
   document.getElementById("l-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var fout = document.getElementById("l-fout"); fout.textContent = "";
-    auth.signInWithEmailAndPassword(document.getElementById("l-mail").value.trim(), document.getElementById("l-pw").value)
-      .then(function () { login.hidden = true; document.getElementById("l-pw").value = ""; location.hash = "invoer"; })
-      .catch(function () { fout.textContent = "Aanmelden lukt niet. Kijk je e-mailadres en wachtwoord na."; });
+    sb.auth.signInWithPassword({ email: document.getElementById("l-mail").value.trim(), password: document.getElementById("l-pw").value })
+      .then(function (r) {
+        if (r.error) { fout.textContent = "Aanmelden lukt niet. Kijk je e-mailadres en wachtwoord na."; return; }
+        login.hidden = true; document.getElementById("l-pw").value = ""; location.hash = "invoer";
+      });
   });
   /* ---------- helpers ---------- */
   function el(tag, attrs, kids) {
