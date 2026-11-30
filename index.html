@@ -735,6 +735,17 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     if (vorigeFocus && vorigeFocus.focus) vorigeFocus.focus();
   }
   overlay.addEventListener("click", function (e) { if (e.target === overlay) sluitPaneel(); });
+  // Enter springt naar het veld eronder: naam naar volgende naam, spel 1 naar volgende spel 1, enz.
+  paneel.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || e.isComposing) return;
+    var id = e.target && e.target.id || "", m = /^f-(naam|s1|s2)-(\d+)$/.exec(id), volgende = null;
+    if (id === "f-afd") volgende = "f-naam-0";
+    else if (m) volgende = +m[2] + 1 < SPELERS ? "f-" + m[1] + "-" + (+m[2] + 1) : null;
+    else return;
+    e.preventDefault();
+    var v = volgende && document.getElementById(volgende);
+    if (v) { v.focus(); if (v.select) v.select(); } else e.target.blur();
+  });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !overlay.hidden) sluitPaneel(); });
 
   function scoreVeld(nr, i, sleutel, label) {
