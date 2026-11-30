@@ -273,6 +273,9 @@ body.groot .winnaar .score{font-size:4rem}
 input[type=password]{width:100%;border:1.5px solid var(--lijn);border-radius:10px;padding:9px 11px;background:var(--wit)}
 input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 0 3px rgba(190,22,34,.15)}
 .fouttekst{margin:0;color:var(--rood);font-weight:700;font-size:.9rem;min-height:1.2em}
+.pin{transform-box:fill-box;transform-origin:50% 100%}
+.rolbal{position:absolute;left:0;z-index:2;border-radius:50%;background:radial-gradient(circle at 32% 28%,#6b5d60 0,#2A1D1F 62%);box-shadow:0 3px 6px rgba(0,0,0,.25);pointer-events:none}
+.rolbal::after{content:"";position:absolute;width:13%;height:13%;border-radius:50%;background:#6b5d60;top:24%;left:30%;box-shadow:.32em .1em 0 #6b5d60}
 </style>
 </head>
 <body>
@@ -1141,6 +1144,56 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
   });
   document.getElementById("ios-ok").addEventListener("click", function () { hint.hidden = true; });
   hint.addEventListener("click", function (e) { if (e.target === hint) hint.hidden = true; });
+})();
+</script>
+<script>
+/* Strike-animatie: eenmalig per bezoek rolt een bal over de kop en gooit de kegels om. */
+(function () {
+  "use strict";
+  function strike() {
+    try { if (sessionStorage.getItem("azt-strike")) return; sessionStorage.setItem("azt-strike", "1"); } catch (e) {}
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var kop = document.querySelector(".kop"), svg = document.querySelector(".kegels");
+    if (!kop || !svg || !kop.animate) return;
+    var kr = kop.getBoundingClientRect(), sr = svg.getBoundingClientRect();
+    if (!sr.width) return;
+    var schaal = sr.width / 260, maat = 34 * schaal;
+    var bal = document.createElement("div");
+    bal.className = "rolbal";
+    bal.style.width = bal.style.height = maat + "px";
+    bal.style.top = (sr.top - kr.top + 145 * schaal - maat) + "px";
+    kop.appendChild(bal);
+    var balSvg = svg.querySelector(".bal-svg"); if (balSvg) balSvg.style.opacity = "0";
+    var doel = sr.left - kr.left + 130 * schaal - maat / 2, einde = kr.width + 60;
+    var heen = bal.animate([{ transform: "translateX(-80px) rotate(0deg)" }, { transform: "translateX(" + doel + "px) rotate(900deg)" }],
+      { duration: 1300, easing: "cubic-bezier(.45,.05,.75,.95)", fill: "forwards" });
+    heen.onfinish = function () {
+      bal.animate([{ transform: "translateX(" + doel + "px) rotate(900deg)" }, { transform: "translateX(" + einde + "px) rotate(1300deg)" }],
+        { duration: 650, easing: "ease-in", fill: "forwards" }).onfinish = function () { bal.remove(); };
+      var pins = svg.querySelectorAll(".pin");
+      Array.prototype.forEach.call(pins, function (pin, i) {
+        var g = pin.parentNode.getAttribute("transform").match(/translate\(([-\d.]+),([-\d.]+)\)/);
+        var x = +g[1] - 130, y = +g[2];
+        var dx = x * 1.6 + (Math.random() * 30 - 10), dy = -(25 + Math.random() * 45) - (110 - y) * 0.2;
+        var r = (x >= 0 ? 1 : -1) * (60 + Math.random() * 110);
+        pin.animate([
+          { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
+          { transform: "translate(" + dx * 0.6 + "px," + dy + "px) rotate(" + r * 0.6 + "deg)", opacity: 1, offset: .45 },
+          { transform: "translate(" + dx + "px," + (dy + 70) + "px) rotate(" + r + "deg)", opacity: 0 }
+        ], { duration: 900 + i * 25, delay: (110 - y) < 0 ? 0 : (y > 100 ? 0 : 40), easing: "ease-out", fill: "forwards" });
+      });
+      // Kegels terugzetten, zoals de machine op de baan.
+      setTimeout(function () {
+        Array.prototype.forEach.call(pins, function (pin, i) {
+          pin.getAnimations().forEach(function (a) { a.cancel(); });
+          pin.animate([{ transform: "translateY(-30px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }],
+            { duration: 450, delay: i * 35, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" });
+        });
+        if (balSvg) balSvg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 350, fill: "forwards" }).onfinish = function () { balSvg.style.opacity = ""; };
+      }, 1900);
+    };
+  }
+  if (document.readyState === "complete") setTimeout(strike, 400); else window.addEventListener("load", function () { setTimeout(strike, 400); });
 })();
 </script>
 </body>
