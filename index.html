@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#BE1622">
+<link rel="icon" href="assets/logo-voorelkaar-rood.png">
+<link rel="apple-touch-icon" href="assets/logo-voorelkaar-rood.png">
+<title>Bowling AZT 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Montserrat:wght@600;700;800&display=swap">
+<style>
+/* Layout: rode AZT-kop met witte golf, twee tabbladen (Invoer per baan / Uitslag), invoer in een zijpaneel zoals het papieren wedstrijdblad. Bewust enkel licht thema (huisstijl). */
+:root{
+  --rood:#BE1622; --rood-donker:#8F0F19; --rood-zacht:#FBEDEE;
+  --wit:#FFFFFF; --inkt:#2A1D1F; --grijs:#6E5F61; --lijn:#EBDDDF; --vlak:#FCF8F8;
+  --groen:#2E7D4F; --groen-zacht:#E5F2EA; --geel:#FFF4D6; --geel-inkt:#6B4E00;
+  --goud:#C99A2E; --zilver:#9AA3AD; --brons:#B0703C;
+  --font-kop:"Montserrat","Segoe UI",Arial,sans-serif;
+  --font-tekst:"Lato","Segoe UI",Arial,sans-serif;
+  --gutter-l:max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r:max(16px, env(safe-area-inset-right, 0px));
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--wit);color:var(--inkt);font:16px/1.5 var(--font-tekst)}
+h1,h2,h3,h4{font-family:var(--font-kop);margin:0;line-height:1.15;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--rood);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:var(--gutter-l);padding-right:var(--gutter-r)}
+.num{font-variant-numeric:tabular-nums}
+
+/* Kop */
+.kop{background:var(--rood);color:var(--wit);position:relative;overflow:hidden}
+.kop .wrap{position:relative;z-index:1;padding-block:22px 92px;display:grid;gap:18px}
+.kop-rij{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.logos{display:flex;align-items:center;gap:22px}
+.logos img{display:block;height:60px;width:auto}
+.logos img.ve{height:46px}
+.kop h1{font-size:clamp(2rem,5.5vw,3.3rem);font-weight:800;letter-spacing:-.01em}
+.kop p{margin:0;max-width:60ch;font-size:1.05rem;opacity:.95}
+.golf{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:80px;display:block}
+.golf path{fill:var(--wit)}
+.opslag{font-family:var(--font-kop);font-weight:700;font-size:.78rem;background:rgba(255,255,255,.18);border-radius:99px;padding:6px 12px;display:inline-flex;gap:8px;align-items:center}
+.opslag::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.opslag.lokaal::before{background:#FFD24D}
+
+/* Tabs */
+.balk{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin:4px 0 22px}
+.wissel{display:inline-flex;background:var(--rood-zacht);border-radius:999px;padding:4px}
+.wissel a{text-decoration:none;padding:9px 22px;border-radius:999px;font-family:var(--font-kop);font-weight:700;font-size:.95rem;color:var(--rood)}
+.wissel a[aria-current="page"]{background:var(--rood);color:var(--wit)}
+.lint{display:inline-block;background:var(--rood);color:var(--wit);font-family:var(--font-kop);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.95rem;padding:7px 32px;clip-path:polygon(0 0,100% 0,calc(100% - 13px) 50%,100% 100%,0 100%,13px 50%)}
+.knop{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid transparent;border-radius:999px;padding:9px 18px;font-family:var(--font-kop);font-weight:700;font-size:.9rem;cursor:pointer;text-decoration:none;background:none}
+.knop-rood{background:var(--rood);color:var(--wit)}
+.knop-rood:hover{background:var(--rood-donker)}
+.knop-licht{background:var(--rood-zacht);color:var(--rood)}
+.knop-licht:hover{background:#F6DADD}
+.knop-rand{border-color:var(--lijn);color:var(--inkt);background:var(--wit)}
+.knop:disabled{opacity:.5;cursor:not-allowed}
+.klein{font-size:.85rem;color:var(--grijs)}
+main{padding-block:0 48px;min-height:50vh}
+
+/* Banenoverzicht */
+.banen{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.baan{display:grid;gap:10px;align-content:start;text-align:left;background:var(--wit);border:1px solid var(--lijn);border-radius:14px;padding:14px 16px 16px;cursor:pointer;transition:border-color .15s,box-shadow .15s;min-width:0}
+.baan:hover{border-color:var(--rood);box-shadow:0 6px 18px rgba(190,22,34,.10)}
+.baan-kop{display:flex;align-items:center;gap:12px;min-width:0}
+.baannr{flex:none;width:52px;height:52px;border-radius:10px;background:var(--rood);color:var(--wit);display:grid;place-items:center;font-family:var(--font-kop);line-height:1;text-align:center}
+.baannr small{display:block;font-size:.58rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.baannr b{font-size:1.5rem;font-weight:800}
+.baan.leeg .baannr{background:var(--rood-zacht);color:var(--rood)}
+.baan h3{font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.baan .sub{font-size:.85rem;color:var(--grijs)}
+.stappen{display:flex;flex-wrap:wrap;gap:6px}
+.pil{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:3px 10px;font-size:.75rem;font-weight:700;font-family:var(--font-kop);background:var(--vlak);color:var(--grijs);border:1px solid var(--lijn)}
+.pil.ok{background:var(--groen-zacht);color:var(--groen);border-color:transparent}
+.pil.let{background:var(--geel);color:var(--geel-inkt);border-color:transparent}
+.pil.ok::before{content:"✓"}
+.baan-totaal{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--lijn);padding-top:8px;font-size:.88rem;color:var(--grijs)}
+.baan-totaal b{font-family:var(--font-kop);font-size:1.15rem;color:var(--inkt)}
+
+/* Paneel */
+.overlay{position:fixed;inset:0;background:rgba(42,29,31,.55);z-index:50;display:flex;justify-content:flex-end}
+.paneel{background:var(--wit);width:min(860px,100%);height:100%;overflow-y:auto;box-shadow:-10px 0 40px rgba(0,0,0,.2);padding-bottom:env(safe-area-inset-bottom,0px)}
+.paneel-kop{background:var(--rood);color:var(--wit);padding:calc(18px + env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) 56px 24px;position:relative;overflow:hidden}
+.paneel-kop .golf{height:44px}
+.paneel-kop h2{font-size:1.7rem;font-weight:800;position:relative;z-index:1}
+.paneel-kop .soort{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;opacity:.85;position:relative;z-index:1}
+.sluit{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));z-index:2;border:0;background:rgba(255,255,255,.18);color:var(--wit);height:38px;border-radius:99px;padding:0 14px;font-family:var(--font-kop);font-weight:700;cursor:pointer}
+.paneel-body{padding:4px 24px 32px;display:grid;gap:18px}
+.veld{display:grid;gap:6px}
+.veld label{font-weight:700;font-size:.9rem}
+input[type=text],input[type=number]{width:100%;border:1.5px solid var(--lijn);border-radius:10px;padding:9px 11px;background:var(--wit)}
+input[type=text]:focus,input[type=number]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 0 3px rgba(190,22,34,.15)}
+input.fout{border-color:var(--rood);background:var(--rood-zacht)}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{display:none}
+.blad-rol{overflow-x:auto;border:1px solid var(--lijn);border-radius:12px}
+table.blad{width:100%;border-collapse:collapse;min-width:640px}
+.blad th{font-family:var(--font-kop);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--grijs);text-align:left;padding:10px 8px;background:var(--vlak);border-bottom:1px solid var(--lijn)}
+.blad td{padding:6px 8px;border-bottom:1px solid var(--lijn);vertical-align:middle}
+.blad tr:last-child td{border-bottom:0}
+.blad tr.beker td{background:#FFF9F9}
+.blad .nr{width:28px;color:var(--grijs);font-weight:700;text-align:center}
+.blad .sc{width:86px}
+.blad .tot{width:70px;text-align:right;font-family:var(--font-kop);font-weight:700}
+.mv{display:inline-flex;border:1.5px solid var(--lijn);border-radius:99px;overflow:hidden}
+.mv button{border:0;background:var(--wit);padding:6px 11px;font-family:var(--font-kop);font-weight:700;font-size:.85rem;cursor:pointer;color:var(--grijs)}
+.mv button+button{border-left:1.5px solid var(--lijn)}
+.mv button[aria-pressed="true"]{background:var(--rood);color:var(--wit)}
+.mv.mist{border-color:#E8B44A}
+.bk{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:.85rem;font-weight:700;color:var(--grijs);white-space:nowrap}
+.bk input{width:20px;height:20px;accent-color:var(--rood);margin:0}
+.bk input:checked+span{color:var(--rood)}
+.bk input:disabled+span{opacity:.45}
+.samenvatting{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.tegel{border:1px solid var(--lijn);border-radius:12px;padding:12px 14px;display:grid;gap:2px}
+.tegel span{font-size:.78rem;color:var(--grijs);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.tegel b{font-family:var(--font-kop);font-size:1.4rem}
+.tegel.rood{background:var(--rood);border-color:var(--rood);color:var(--wit)}
+.tegel.rood span{color:rgba(255,255,255,.85)}
+.melding{border-radius:10px;padding:10px 14px;font-size:.9rem;background:var(--geel);color:var(--geel-inkt)}
+.melding.ok{background:var(--groen-zacht);color:var(--groen)}
+.bewaard{font-size:.85rem;color:var(--grijs);min-height:1.3em}
+
+/* Uitslag */
+.fase{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.winnaars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:28px}
+.winnaar{border-radius:18px;padding:20px 22px 22px;display:grid;gap:8px;align-content:start;background:var(--wit);border:1px solid var(--lijn);position:relative;overflow:hidden;min-width:0}
+.winnaar.hoofd{background:var(--rood);color:var(--wit);border-color:var(--rood)}
+.winnaar .titel{font-family:var(--font-kop);font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:.8rem;color:var(--rood)}
+.winnaar.hoofd .titel{color:rgba(255,255,255,.9)}
+.winnaar .naam{font-family:var(--font-kop);font-weight:800;font-size:clamp(1.4rem,2.6vw,2.1rem);line-height:1.1;overflow-wrap:anywhere}
+.winnaar .score{font-family:var(--font-kop);font-weight:800;font-size:3rem;line-height:1;font-variant-numeric:tabular-nums}
+.winnaar .score small{font-size:.9rem;font-weight:700;opacity:.75;margin-left:6px}
+.winnaar .detail{font-size:.9rem;opacity:.85}
+.winnaar .leegtekst{opacity:.75}
+.kegel{position:absolute;right:14px;top:14px;width:46px;height:46px;opacity:.18}
+.winnaar.hoofd .kegel{opacity:.3}
+.lijsten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lijst{display:grid;gap:10px;align-content:start;min-width:0}
+.rang{list-style:none;margin:0;padding:0;border:1px solid var(--lijn);border-radius:14px;overflow:hidden}
+.rang li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--lijn)}
+.rang li:last-child{border-bottom:0}
+.rang .pos{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-kop);font-weight:800;font-size:.85rem;background:var(--vlak);color:var(--grijs)}
+.rang li:nth-child(1) .pos{background:var(--goud);color:#fff}
+.rang li:nth-child(2) .pos{background:var(--zilver);color:#fff}
+.rang li:nth-child(3) .pos{background:var(--brons);color:#fff}
+.rang .wie{min-width:0}
+.rang .wie b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-kop);font-size:.95rem}
+.rang .wie span{display:block;font-size:.8rem;color:var(--grijs);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rang .pt{text-align:right;font-family:var(--font-kop);font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.rang .pt small{display:block;font-family:var(--font-tekst);font-weight:400;font-size:.75rem;color:var(--grijs)}
+.rang li.uit{opacity:.6}
+.rang .gelijk{display:inline-block;margin-left:6px;font-size:.68rem;font-weight:700;background:var(--geel);color:var(--geel-inkt);border-radius:5px;padding:0 5px;vertical-align:middle}
+.rang li.leeg{display:block;color:var(--grijs);font-size:.9rem}
+.toon-meer{justify-self:start}
+
+/* Beheer */
+.beheer{margin-top:40px;padding-top:24px;border-top:1px solid var(--lijn);display:grid;gap:12px}
+.beheer .knoppen{display:flex;flex-wrap:wrap;gap:10px}
+.beheer textarea{width:100%;min-height:120px;border:1.5px solid var(--lijn);border-radius:10px;padding:10px;font:13px/1.4 ui-monospace,Menlo,monospace}
+.voet{padding-block:20px;font-size:.85rem;color:var(--grijs);text-align:center}
+
+/* Spelregels */
+.regels{display:grid;gap:28px}
+.regels-kop{display:grid;gap:10px;justify-items:start}
+.kort{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.kort-tegel{border:1px solid var(--lijn);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:baseline}
+.kort-tegel b{font-family:var(--font-kop);font-weight:800;font-size:2.6rem;line-height:1;color:var(--rood);grid-row:span 2}
+.kort-tegel span{font-family:var(--font-kop);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.8rem}
+.kort-tegel p{margin:0;color:var(--grijs);font-size:.9rem}
+.prijzen{display:grid;grid-template-columns:3fr 2fr;gap:16px}
+.prijs{border:1px solid var(--lijn);border-radius:18px;padding:22px 24px;display:grid;gap:10px;align-content:start;min-width:0}
+.prijs.hoofd{background:var(--rood);color:var(--wit);border-color:var(--rood)}
+.prijs .titel{font-family:var(--font-kop);font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:.78rem;color:var(--rood)}
+.prijs.hoofd .titel{color:rgba(255,255,255,.85)}
+.prijs h3{font-size:1.5rem;font-weight:800}
+.prijs ul{margin:0;padding-left:20px;display:grid;gap:8px}
+.verloop{display:grid;gap:14px}
+.verloop h3{font-size:1.25rem}
+.verloop ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:stap}
+.verloop li{counter-increment:stap;position:relative;padding:6px 0 0 54px;min-height:36px;max-width:80ch}
+.verloop li::before{content:counter(stap);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:var(--rood-zacht);color:var(--rood);font-family:var(--font-kop);font-weight:800;display:grid;place-items:center}
+.verloop li b{font-family:var(--font-kop)}
+.regelkaarten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.regelkaart{border:1px solid var(--lijn);border-radius:14px;padding:16px 18px;display:grid;gap:6px;align-content:start;background:var(--vlak)}
+.regelkaart h4{font-size:1rem;color:var(--rood)}
+.regelkaart p{margin:0;font-size:.95rem}
+.regels-slot{margin:0;font-family:var(--font-kop);font-weight:700;font-size:1.1rem;text-align:center}
+@media (max-width:900px){.kort,.prijzen,.regelkaarten{grid-template-columns:1fr}}
+
+/* Alleen lezen (iedereen behalve de eigenaar) */
+body.alleen-lezen #tab-invoer,body.alleen-lezen #v-invoer,body.alleen-lezen .kop p{display:none}
+
+/* Groot scherm */
+body.groot .kop .wrap{padding-block:16px 70px}
+body.groot .kop p,body.groot .balk .wissel,body.groot .beheer{display:none}
+body.groot .winnaar .score{font-size:4rem}
+
+@media (max-width:900px){
+  .winnaars,.lijsten{grid-template-columns:1fr}
+}
+@media (max-width:600px){
+  .logos img{height:44px}.logos img.ve{height:34px}
+  .kop .wrap{padding-block:18px 70px}
+  .golf{height:56px}
+  .paneel-body{padding:4px 16px 28px}
+  .paneel-kop{padding-left:16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.knop-wit-klein{background:var(--wit);color:var(--rood);padding:6px 14px;font-size:.8rem}
+.overlay.midden{justify-content:center;align-items:center;padding:16px}
+.loginkaart{background:var(--wit);border-radius:18px;padding:24px;width:min(420px,100%);display:grid;gap:14px;box-shadow:0 18px 40px rgba(60,0,8,.25)}
+input[type=password]{width:100%;border:1.5px solid var(--lijn);border-radius:10px;padding:9px 11px;background:var(--wit)}
+input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 0 3px rgba(190,22,34,.15)}
+.fouttekst{margin:0;color:var(--rood);font-weight:700;font-size:.9rem;min-height:1.2em}
+</style>
+</head>
+<body>
+
+<header class="kop">
+  <div class="wrap">
+    <div class="kop-rij">
+      <div class="logos">
+        <img src="assets/logo-alexianen.png" alt="Alexianen Zorggroep Tienen">
+        <img class="ve" src="assets/logo-voorelkaar.png" alt="Voor elkaar">
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="opslag lokaal" id="opslag">Verbinden…</span><button type="button" class="knop knop-wit-klein" id="b-login" hidden>Aanmelden</button></div>
+    </div>
+    <h1>Bowlingcompetitie 2026</h1>
+    <p>Guy Jooris Trofee en de beste speler en speelster van de avond. Neem per baan het wedstrijdblad over na spel 1 en na spel 2.</p>
+  </div>
+  <svg class="golf" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0,120 L0,96 C320,40 760,0 1440,64 L1440,120 Z"/></svg>
+</header>
+
+<main class="wrap">
+  <div class="balk">
+    <nav class="wissel" aria-label="Weergave">
+      <a href="#invoer" id="tab-invoer">Invoer per baan</a>
+      <a href="#uitslag" id="tab-uitslag">Uitslag</a>
+      <a href="#spelregels" id="tab-regels">Spelregels</a>
+    </nav>
+    <div id="balk-rechts"></div>
+  </div>
+
+  <section id="v-invoer">
+    <div class="banen" id="banen"></div>
+    <section class="beheer" aria-labelledby="beheer-titel">
+      <h3 id="beheer-titel" style="font-size:1.05rem">Beheer</h3>
+      <p class="klein" style="margin:0">Kopieer alle scores als lijst voor Excel, laad fictieve testgegevens om de app uit te proberen, of maak alles leeg voor de echte avond.</p>
+      <div class="knoppen">
+        <button type="button" class="knop knop-licht" id="b-csv">Kopieer alle scores (Excel)</button>
+        <button type="button" class="knop knop-rand" id="b-demo">Testgegevens laden</button>
+        <button type="button" class="knop knop-rand" id="b-wis">Alles wissen</button>
+      </div>
+      <div id="beheer-uit"></div>
+    </section>
+  </section>
+
+  <section id="v-uitslag" hidden>
+    <div id="uitslag"></div>
+  </section>
+
+  <section id="v-regels" class="regels" hidden aria-labelledby="regels-titel">
+    <div class="regels-kop">
+      <span class="lint" id="regels-titel">Spelregels editie 2026</span>
+      <p class="klein" style="margin:0">Een organisatie van het feestcomité van Alexianen Zorggroep Tienen.</p>
+    </div>
+
+    <div class="kort">
+      <div class="kort-tegel"><b>12</b><span>banen</span><p>met maximaal 8 spelers per baan</p></div>
+      <div class="kort-tegel"><b>2</b><span>spelrondes</span><p>tellen mee voor de competitie</p></div>
+      <div class="kort-tegel"><b>4</b><span>spelers</span><p>per ploeg dingen mee naar de trofee</p></div>
+    </div>
+
+    <div class="prijzen">
+      <article class="prijs hoofd">
+        <span class="titel">Wisselbeker</span>
+        <h3>Guy Jooris Trofee</h3>
+        <ul>
+          <li>Stel een ploeg samen van minstens vier spelers van één afdeling (bijvoorbeeld technische dienst) of vakgroep (bijvoorbeeld ergotherapie).</li>
+          <li>De spelers kiezen zelf wie meedoet. Na spelronde 1 kruisen ze vier namen aan op het wedstrijdblad.</li>
+          <li>Die vier spelers blijven dezelfde personen, spelen van begin tot einde mee en starten op tijd.</li>
+          <li>De ploeg met het hoogste totaal van die vier spelers over twee spelrondes wint en neemt de wisselbeker mee naar huis.</li>
+          <li>Wie niet aan de voorwaarden voldoet, kan meespelen maar dingt niet mee naar de beker. De andere spelers van de ploeg spelen gewoon mee, hun punten tellen niet voor de beker.</li>
+        </ul>
+      </article>
+      <article class="prijs">
+        <span class="titel">In de bloemetjes</span>
+        <h3>Beste speler en beste speelster</h3>
+        <ul>
+          <li>Iedereen doet mee, ook wie niet in een competitieploeg speelt.</li>
+          <li>Je score is de som van spelronde 1 en spelronde 2.</li>
+          <li>De man en de vrouw met het hoogste totaal winnen.</li>
+        </ul>
+      </article>
+    </div>
+
+    <section class="verloop">
+      <h3>Verloop van de avond</h3>
+      <ol>
+        <li><b>Inschrijven op voorhand</b> via het online formulier op het intranet. Je naam is verplicht, zo kan het feestcomité de banen verdelen. Schrijf je in met een team, geef dan de teamnaam en alle namen (naam en voornaam) door.</li>
+        <li><b>Spelronde 1.</b> Vul de scores in op het wedstrijdblad van je baan.</li>
+        <li><b>Wedstrijdblad laten nakijken.</b> Verwittig de verantwoordelijke van het feestcomité om de punten samen te overlopen. Ploegen voor de trofee duiden nu hun vier spelers aan. Je start pas aan de volgende ronde als het blad ingevuld en gecontroleerd is.</li>
+        <li><b>Spelronde 2.</b> Vul de scores in en laat het blad opnieuw nakijken door het feestcomité.</li>
+        <li><b>Uitslag.</b> De trofee en de beste speler en speelster worden bekendgemaakt.</li>
+      </ol>
+    </section>
+
+    <div class="regelkaarten">
+      <article class="regelkaart">
+        <h4>Ex aequo</h4>
+        <p>Bij een gelijke stand zijn de punten van de eerste spelronde doorslaggevend. Is ook dat gelijk, dan telt de hoogste enkele score.</p>
+      </article>
+      <article class="regelkaart">
+        <h4>Wie mag meespelen</h4>
+        <p>Alle personeelsleden van Alexianen Zorggroep Tienen. Sympathisanten zijn welkom voor een babbel of een drankje, maar spelen niet mee.</p>
+      </article>
+      <article class="regelkaart">
+        <h4>Wees correct</h4>
+        <p>Inschrijven en niet komen zonder te verwittigen kan betekenen dat collega's geweigerd worden door plaatsgebrek. Verwittig dus als je toch niet kunt.</p>
+      </article>
+      <article class="regelkaart">
+        <h4>Kosten</h4>
+        <p>Spelrondes en drankjes betaal je zelf, rechtstreeks aan de uitbater. Het feestcomité bedong een voordeeltarief en staat enkel in voor de organisatie.</p>
+      </article>
+      <article class="regelkaart">
+        <h4>Extra spelletjes</h4>
+        <p>Je mag meer rondes spelen. Die vallen buiten de competitie, het voordeeltarief blijft gelden.</p>
+      </article>
+      <article class="regelkaart">
+        <h4>Geen ploeg?</h4>
+        <p>Kan je geen ploeg samenstellen en wil je toch meespelen, neem dan op voorhand contact op. Voor meer informatie kan je terecht bij de leden van het feestcomité.</p>
+      </article>
+    </div>
+    <p class="regels-slot">Veel spelersgeluk en plezier. Dat de beste moge winnen!<br><span class="klein">Het feestcomité</span></p>
+  </section>
+</main>
+
+<footer class="voet wrap">Alexianen Zorggroep Tienen · Het feestcomité · Bij ex aequo telt de score van spel 1, daarna de hoogste enkele score.</footer>
+
+<div class="overlay midden" id="login" hidden>
+  <form class="loginkaart" id="l-form" novalidate>
+    <h2 style="font-size:1.3rem">Aanmelden als beheerder</h2>
+    <p class="klein" style="margin:0">Alleen nodig om scores in te vullen. De uitslag is voor iedereen zichtbaar zonder aanmelden.</p>
+    <div class="veld"><label for="l-mail">E-mail</label><input type="text" id="l-mail" autocomplete="username" inputmode="email"></div>
+    <div class="veld"><label for="l-pw">Wachtwoord</label><input type="password" id="l-pw" autocomplete="current-password"></div>
+    <p class="fouttekst" id="l-fout" role="alert"></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" class="knop knop-rood">Aanmelden</button><button type="button" class="knop knop-rand" id="l-annuleer">Annuleren</button></div>
+  </form>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="paneel" role="dialog" aria-modal="true" aria-labelledby="paneel-titel" id="paneel"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var AANTAL_BANEN = 12, SPELERS = 8, BEKER = 4, MAX_SCORE = 300;
+  var LS = "azt-bowling-2026";
+
+  /* ---------- toestand ---------- */
+  function legeBaan(nr) {
+    var s = []; for (var i = 0; i < SPELERS; i++) s.push({ naam: "", mv: "", s1: null, s2: null, beker: false });
+    return { nr: nr, afdeling: "", spelers: s };
+  }
+  var banen = {}; for (var n = 1; n <= AANTAL_BANEN; n++) banen[n] = legeBaan(n);
+  function id(nr) { return "b" + String(nr).padStart(2, "0"); }
+  function normaliseer(nr, d) {
+    var b = legeBaan(nr);
+    if (!d) return b;
+    b.afdeling = typeof d.afdeling === "string" ? d.afdeling : "";
+    var sp = Array.isArray(d.spelers) ? d.spelers : [];
+    for (var i = 0; i < SPELERS; i++) {
+      var x = sp[i] || {};
+      b.spelers[i] = {
+        naam: typeof x.naam === "string" ? x.naam : "",
+        mv: x.mv === "M" || x.mv === "V" ? x.mv : "",
+        s1: geldig(x.s1) ? x.s1 : null,
+        s2: geldig(x.s2) ? x.s2 : null,
+        beker: !!x.beker
+      };
+    }
+    return b;
+  }
+  function geldig(v) { return typeof v === "number" && isFinite(v) && v >= 0 && v <= MAX_SCORE && Math.floor(v) === v; }
+
+  /* ---------- opslag: gedeeld (db) of op dit toestel ---------- */
+  var db = null, wachtrij = {}, bezig = {}, gewijzigd = {};
+  function lokaalLaden() {
+    try { var d = JSON.parse(localStorage.getItem(LS) || "null"); if (d) Object.keys(d).forEach(function (k) { banen[k] = normaliseer(+k, d[k]); }); } catch (e) {}
+  }
+  function lokaalBewaren() { try { localStorage.setItem(LS, JSON.stringify(banen)); } catch (e) {} }
+  function zetOpslag(tekst, lokaal) { var o = document.getElementById("opslag"); o.textContent = tekst; o.classList.toggle("lokaal", !!lokaal); }
+
+  function bewaar(nr) {
+    lokaalBewaren();
+    gewijzigd[nr] = true;
+    if (!db) { meldBewaard(nr, "Bewaard op dit toestel"); return; }
+    clearTimeout(wachtrij[nr]);
+    meldBewaard(nr, "Bewaren…");
+    wachtrij[nr] = setTimeout(function () { schrijf(nr); }, 500);
+  }
+  function schrijf(nr) {
+    if (bezig[nr]) { wachtrij[nr] = setTimeout(function () { schrijf(nr); }, 300); return; }
+    bezig[nr] = true;
+    var b = banen[nr];
+    db.doc("banen/" + id(nr)).set({ nr: nr, afdeling: b.afdeling, spelers: b.spelers, bijgewerkt: new Date().toISOString() })
+      .then(function () { bezig[nr] = false; gewijzigd[nr] = false; meldBewaard(nr, "Bewaard en gedeeld"); })
+      .catch(function (e) { bezig[nr] = false; meldBewaard(nr, "Niet bewaard in de gedeelde lijst (" + ((e && e.code) || "fout") + "). Wel bewaard op dit toestel."); });
+  }
+  function meldBewaard(nr, t) { var m = document.getElementById("bewaard"); if (m && open === nr) m.textContent = t; }
+
+  lokaalLaden();
+  zetOpslag("Bewaard op dit toestel", true);
+
+  /* ---------- Firebase: iedereen leest, enkel de beheerder schrijft ---------- */
+  var alleenLezen = false, geenToegang = false, auth = null;
+  function zetAlleenLezen(aan) {
+    alleenLezen = aan;
+    document.body.classList.toggle("alleen-lezen", aan);
+    if (aan) { if (open != null) sluitPaneel(); if (location.hash !== "#uitslag" && location.hash !== "#spelregels") location.hash = "uitslag"; else route(); }
+    else route();
+    var k = document.getElementById("b-login");
+    if (k) { k.hidden = false; k.textContent = aan ? "Aanmelden" : "Afmelden"; }
+  }
+  function startDb() {
+    var cfg = window.AZT_FIREBASE;
+    if (!cfg || !window.firebase || !cfg.apiKey || cfg.apiKey === "VUL_IN") { zetOpslag("Testmodus: bewaard op dit toestel", true); return; }
+    firebase.initializeApp(cfg);
+    var fs = firebase.firestore();
+    auth = firebase.auth();
+    db = fs;
+    zetAlleenLezen(true);
+    auth.onAuthStateChanged(function (u) { zetAlleenLezen(!u); });
+    var timer = setTimeout(function () { zetOpslag("Geen verbinding, probeer de pagina te herladen", true); }, 10000);
+    fs.collection("banen").onSnapshot(function (snap) {
+      clearTimeout(timer);
+      zetOpslag("Live", false);
+      snap.docs.forEach(function (doc) {
+        var x = doc.data(); var nr = x && +x.nr;
+        if (!nr || nr < 1 || nr > AANTAL_BANEN) return;
+        if (gewijzigd[nr] || bezig[nr]) return;
+        banen[nr] = normaliseer(nr, x);
+      });
+      lokaalBewaren();
+      if (open && !gewijzigd[open] && !document.getElementById("paneel").contains(document.activeElement)) tekenPaneel();
+      tekenAlles();
+    }, function () { clearTimeout(timer); zetOpslag("Geen verbinding met de scores", true); });
+  }
+
+  /* ---------- aanmelden ---------- */
+  var login = document.getElementById("login");
+  document.getElementById("b-login").addEventListener("click", function () {
+    if (!auth) return;
+    if (auth.currentUser) { auth.signOut(); return; }
+    login.hidden = false; document.getElementById("l-mail").focus();
+  });
+  document.getElementById("l-annuleer").addEventListener("click", function () { login.hidden = true; });
+  document.getElementById("l-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var fout = document.getElementById("l-fout"); fout.textContent = "";
+    auth.signInWithEmailAndPassword(document.getElementById("l-mail").value.trim(), document.getElementById("l-pw").value)
+      .then(function () { login.hidden = true; document.getElementById("l-pw").value = ""; location.hash = "invoer"; })
+      .catch(function () { fout.textContent = "Aanmelden lukt niet. Kijk je e-mailadres en wachtwoord na."; });
+  });
+  /* ---------- helpers ---------- */
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === "class") e.className = v;
+      else if (k === "text") e.textContent = v;
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? "" : v);
+    });
+    (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === "string" || typeof c === "number" ? document.createTextNode(String(c)) : c); });
+    return e;
+  }
+  function svg(html) { var s = document.createElement("span"); s.innerHTML = html; return s.firstChild; }
+  var KEGEL = '<svg class="kegel" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M20 2c3 0 4.5 2.6 4.5 5.4 0 2.2-1 3.6-1.7 5 2.7 2.7 5.7 7 5.7 12.6 0 6-2.8 10.6-4.6 13H16.1c-1.8-2.4-4.6-7-4.6-13 0-5.6 3-9.9 5.7-12.6-.7-1.4-1.7-2.8-1.7-5C15.5 4.6 17 2 20 2z"/></svg>';
+  function heeft(s) { return s.naam.trim() !== ""; }
+  function totaal(s) { return (s.s1 || 0) + (s.s2 || 0); }
+  function hoogste(s) { return Math.max(s.s1 || 0, s.s2 || 0); }
+  function ploegNaam(b) { return b.afdeling.trim() || "Baan " + b.nr; }
+
+  function baanStatus(b) {
+    var sp = b.spelers.filter(heeft);
+    var beker = sp.filter(function (s) { return s.beker; });
+    return {
+      spelers: sp, beker: beker,
+      zonderMV: sp.filter(function (s) { return !s.mv; }).length,
+      spel1: sp.length > 0 && sp.every(function (s) { return s.s1 != null; }),
+      spel2: sp.length > 0 && sp.every(function (s) { return s.s2 != null; }),
+      bekerOk: beker.length === BEKER
+    };
+  }
+
+  /* ---------- rangschikkingen ---------- */
+  // Bij ex aequo: eerst spel 1 (spelregels), dan hoogste enkele score (wedstrijdblad).
+  function vergelijkSpeler(a, b) { return b.tot - a.tot || b.s1 - a.s1 || b.hoog - a.hoog; }
+  function spelersLijst(mv) {
+    var out = [];
+    Object.keys(banen).forEach(function (k) {
+      var b = banen[k];
+      b.spelers.forEach(function (s) {
+        if (!heeft(s) || s.mv !== mv || s.s1 == null) return;
+        out.push({ naam: s.naam.trim(), baan: b.nr, ploeg: ploegNaam(b), s1: s.s1 || 0, s2: s.s2, tot: totaal(s), hoog: hoogste(s), compleet: s.s2 != null });
+      });
+    });
+    out.sort(vergelijkSpeler);
+    markeerGelijk(out, function (a, b) { return a.tot === b.tot && a.s1 === b.s1 && a.hoog === b.hoog; });
+    return out;
+  }
+  function ploegenLijst() {
+    var out = [];
+    Object.keys(banen).forEach(function (k) {
+      var b = banen[k], st = baanStatus(b);
+      if (!st.spelers.length) return;
+      var t1 = 0, t2 = 0, compleet = st.bekerOk;
+      st.beker.forEach(function (s) { t1 += s.s1 || 0; t2 += s.s2 || 0; if (s.s1 == null || s.s2 == null) compleet = false; });
+      out.push({ naam: ploegNaam(b), baan: b.nr, s1: t1, s2: t2, tot: t1 + t2, aantal: st.beker.length, ok: st.bekerOk, compleet: compleet,
+        spelers: st.beker.map(function (s) { return s.naam.trim(); }) });
+    });
+    out.sort(function (a, b) { return (b.ok - a.ok) || b.tot - a.tot || b.s1 - a.s1; });
+    markeerGelijk(out, function (a, b) { return a.ok && b.ok && a.tot === b.tot && a.s1 === b.s1; });
+    return out;
+  }
+  function markeerGelijk(lijst, gelijk) {
+    for (var i = 1; i < lijst.length; i++) if (gelijk(lijst[i - 1], lijst[i])) { lijst[i - 1].gelijk = lijst[i].gelijk = true; }
+  }
+  function fase() {
+    var actief = 0, s1 = 0, s2 = 0;
+    Object.keys(banen).forEach(function (k) { var st = baanStatus(banen[k]); if (!st.spelers.length) return; actief++; if (st.spel1) s1++; if (st.spel2) s2++; });
+    return { actief: actief, s1: s1, s2: s2, eind: actief > 0 && s2 === actief };
+  }
+
+  /* ---------- invoer: overzicht ---------- */
+  function tekenBanen() {
+    var doos = document.getElementById("banen"); doos.innerHTML = "";
+    Object.keys(banen).map(Number).sort(function (a, b) { return a - b; }).forEach(function (nr) {
+      var b = banen[nr], st = baanStatus(b), leeg = !st.spelers.length;
+      var pillen = el("div", { class: "stappen" });
+      if (leeg) pillen.appendChild(el("span", { class: "pil", text: "Nog geen spelers" }));
+      else {
+        pillen.appendChild(el("span", { class: "pil" + (st.spel1 ? " ok" : ""), text: "Spel 1" }));
+        pillen.appendChild(el("span", { class: "pil" + (st.bekerOk ? " ok" : (st.beker.length > BEKER ? " let" : "")), text: "Trofee " + st.beker.length + "/" + BEKER }));
+        pillen.appendChild(el("span", { class: "pil" + (st.spel2 ? " ok" : ""), text: "Spel 2" }));
+        if (st.zonderMV) pillen.appendChild(el("span", { class: "pil let", text: st.zonderMV + " zonder M/V" }));
+      }
+      var bekerTot = 0; st.beker.forEach(function (s) { bekerTot += totaal(s); });
+      doos.appendChild(el("button", { type: "button", class: "baan" + (leeg ? " leeg" : ""), onclick: function () { location.hash = "baan-" + nr; } }, [
+        el("div", { class: "baan-kop" }, [
+          el("div", { class: "baannr" }, [el("small", { text: "baan" }), el("b", { text: String(nr) })]),
+          el("div", { style: "min-width:0" }, [
+            el("h3", { text: b.afdeling.trim() || (leeg ? "Vrij" : "Afdeling nog invullen") }),
+            el("div", { class: "sub", text: leeg ? "Klik om spelers in te geven" : st.spelers.length + " spelers" })
+          ])
+        ]),
+        pillen,
+        leeg ? null : el("div", { class: "baan-totaal" }, [el("span", { text: "Trofeepunten" }), el("b", { class: "num", text: String(bekerTot) })])
+      ]));
+    });
+  }
+
+  /* ---------- invoer: wedstrijdblad per baan ---------- */
+  var open = null, vorigeFocus = null;
+  var overlay = document.getElementById("overlay"), paneel = document.getElementById("paneel");
+  function openBaan(nr) {
+    if (open !== nr) vorigeFocus = document.activeElement;
+    open = nr; tekenPaneel();
+    overlay.hidden = false; document.body.style.overflow = "hidden";
+    var eerste = paneel.querySelector("#f-afd"); if (eerste) eerste.focus();
+  }
+  function sluitPaneel() {
+    if (open == null) return;
+    open = null; overlay.hidden = true; document.body.style.overflow = "";
+    if (/^#baan-/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search + "#invoer");
+    tekenAlles();
+    if (vorigeFocus && vorigeFocus.focus) vorigeFocus.focus();
+  }
+  overlay.addEventListener("click", function (e) { if (e.target === overlay) sluitPaneel(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !overlay.hidden) sluitPaneel(); });
+
+  function scoreVeld(nr, i, sleutel, label) {
+    var s = banen[nr].spelers[i];
+    var inp = el("input", { type: "number", inputmode: "numeric", min: "0", max: String(MAX_SCORE), step: "1", id: "f-" + sleutel + "-" + i, "aria-label": label + " speler " + (i + 1) });
+    if (s[sleutel] != null) inp.value = s[sleutel];
+    inp.addEventListener("input", function () {
+      var v = inp.value.trim();
+      if (v === "") { s[sleutel] = null; inp.classList.remove("fout"); }
+      else { var g = Number(v); if (geldig(g)) { s[sleutel] = g; inp.classList.remove("fout"); } else { inp.classList.add("fout"); return; } }
+      werkRijBij(nr, i); werkSamenvattingBij(nr); bewaar(nr);
+    });
+    return inp;
+  }
+  function werkRijBij(nr, i) {
+    var s = banen[nr].spelers[i], t = document.getElementById("t-" + i);
+    if (t) t.textContent = (s.s1 != null || s.s2 != null) ? String(totaal(s)) : "";
+  }
+  function tekenPaneel() {
+    var nr = open, b = banen[nr];
+    paneel.innerHTML = "";
+    var kop = el("div", { class: "paneel-kop" }, [
+      el("button", { type: "button", class: "sluit", text: "Klaar", onclick: sluitPaneel }),
+      el("span", { class: "soort", text: "Wedstrijdblad · Guy Jooris Trofee" }),
+      el("h2", { id: "paneel-titel", text: "Baan " + nr })
+    ]);
+    kop.appendChild(svg('<svg class="golf" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0,120 L0,96 C320,40 760,0 1440,64 L1440,120 Z"/></svg>'));
+
+    var afd = el("input", { type: "text", id: "f-afd", autocomplete: "off", placeholder: "Bijvoorbeeld Technische dienst" });
+    afd.value = b.afdeling;
+    afd.addEventListener("input", function () { b.afdeling = afd.value; bewaar(nr); });
+
+    var tbody = el("tbody");
+    b.spelers.forEach(function (s, i) {
+      var naam = el("input", { type: "text", id: "f-naam-" + i, autocomplete: "off", placeholder: "Naam en voornaam", "aria-label": "Naam speler " + (i + 1) });
+      naam.value = s.naam;
+      naam.addEventListener("input", function () { s.naam = naam.value; werkSamenvattingBij(nr); bewaar(nr); });
+      var mv = el("div", { class: "mv" + (heeft(s) && !s.mv ? " mist" : ""), role: "group", "aria-label": "Geslacht speler " + (i + 1) });
+      [["M", "Man"], ["V", "Vrouw"]].forEach(function (o) {
+        mv.appendChild(el("button", { type: "button", "aria-pressed": String(s.mv === o[0]), title: o[1], text: o[0], onclick: function (e) {
+          s.mv = s.mv === o[0] ? "" : o[0];
+          Array.prototype.forEach.call(mv.children, function (k) { k.setAttribute("aria-pressed", String(k.textContent === s.mv)); });
+          mv.classList.toggle("mist", heeft(s) && !s.mv);
+          werkSamenvattingBij(nr); bewaar(nr);
+        } }));
+      });
+      var bk = el("input", { type: "checkbox", id: "f-bk-" + i });
+      bk.checked = s.beker;
+      var rij;
+      bk.addEventListener("change", function () { s.beker = bk.checked; rij.classList.toggle("beker", s.beker); werkSamenvattingBij(nr); bewaar(nr); });
+      rij = el("tr", { class: s.beker ? "beker" : null }, [
+        el("td", { class: "nr", text: String(i + 1) }),
+        el("td", null, [naam]),
+        el("td", null, [mv]),
+        el("td", { class: "sc" }, [scoreVeld(nr, i, "s1", "Spel 1")]),
+        el("td", { class: "sc" }, [scoreVeld(nr, i, "s2", "Spel 2")]),
+        el("td", null, [el("label", { class: "bk", for: "f-bk-" + i }, [bk, el("span", { text: "Trofee" })])]),
+        el("td", { class: "tot num", id: "t-" + i })
+      ]);
+      tbody.appendChild(rij);
+    });
+
+    paneel.appendChild(kop);
+    paneel.appendChild(el("div", { class: "paneel-body" }, [
+      el("div", { class: "veld" }, [el("label", { for: "f-afd", text: "Afdeling of team" }), afd]),
+      el("div", { class: "blad-rol" }, [el("table", { class: "blad" }, [
+        el("thead", null, [el("tr", null, ["", "Spelersnaam", "M/V", "Spel 1", "Spel 2", "Trofee", "Totaal"].map(function (h, j) { return el("th", { text: h, style: j >= 3 && j !== 5 ? "text-align:right" : null }); }))]),
+        tbody
+      ])]),
+      el("div", { id: "samenvatting" }),
+      el("p", { class: "bewaard", id: "bewaard", "aria-live": "polite" }),
+      el("p", { class: "klein", style: "margin:0", text: "Duid na spel 1 de 4 spelers aan die meedoen voor de trofee. Hun totaal over beide spellen telt voor de ploeg. Iedereen met M of V dingt mee naar beste speler of speelster." })
+    ]));
+    b.spelers.forEach(function (_, i) { werkRijBij(nr, i); });
+    werkSamenvattingBij(nr);
+    var bk = paneel.querySelectorAll("input[type=checkbox]"); bekerSlot(nr, bk);
+  }
+  function bekerSlot(nr, boxes) {
+    var aantal = banen[nr].spelers.filter(function (s) { return s.beker; }).length;
+    Array.prototype.forEach.call(boxes || paneel.querySelectorAll("input[type=checkbox]"), function (c) { c.disabled = !c.checked && aantal >= BEKER; });
+  }
+  function werkSamenvattingBij(nr) {
+    var doos = document.getElementById("samenvatting"); if (!doos) return;
+    bekerSlot(nr);
+    var b = banen[nr], st = baanStatus(b), t1 = 0, t2 = 0;
+    st.beker.forEach(function (s) { t1 += s.s1 || 0; t2 += s.s2 || 0; });
+    doos.innerHTML = "";
+    var meldingen = [];
+    if (st.spelers.length && st.zonderMV) meldingen.push(st.zonderMV === 1 ? "Eén speler heeft nog geen M of V en telt nog niet mee voor beste speler of speelster." : st.zonderMV + " spelers hebben nog geen M of V en tellen nog niet mee voor beste speler of speelster.");
+    if (st.spel1 && st.beker.length < BEKER) meldingen.push("Duid nog " + (BEKER - st.beker.length) + " speler" + (BEKER - st.beker.length === 1 ? "" : "s") + " aan voor de trofee.");
+    var naamloos = b.spelers.filter(function (s) { return !heeft(s) && (s.s1 != null || s.s2 != null || s.beker); }).length;
+    if (naamloos) meldingen.push("Er staan scores zonder naam. Die tellen niet mee.");
+    doos.appendChild(el("div", { class: "samenvatting" }, [
+      el("div", { class: "tegel" }, [el("span", { text: "Trofee spel 1" }), el("b", { class: "num", text: String(t1) })]),
+      el("div", { class: "tegel" }, [el("span", { text: "Trofee spel 2" }), el("b", { class: "num", text: String(t2) })]),
+      el("div", { class: "tegel rood" }, [el("span", { text: "Trofee totaal (" + st.beker.length + "/" + BEKER + ")" }), el("b", { class: "num", text: String(t1 + t2) })])
+    ]));
+    if (meldingen.length) doos.appendChild(el("div", { class: "melding", style: "margin-top:10px", text: meldingen.join(" ") }));
+    else if (st.spel2 && st.bekerOk) doos.appendChild(el("div", { class: "melding ok", style: "margin-top:10px", text: "Wedstrijdblad volledig ingevuld." }));
+  }
+
+  /* ---------- uitslag ---------- */
+  var toonAlles = { ploeg: false, M: false, V: false };
+  function winnaarKaart(titel, item, hoofd, detail, leegtekst) {
+    var k = el("div", { class: "winnaar" + (hoofd ? " hoofd" : "") }, [el("span", { class: "titel", text: titel })]);
+    k.appendChild(svg(KEGEL));
+    if (!item) { k.appendChild(el("p", { class: "leegtekst", style: "margin:0", text: leegtekst })); return k; }
+    k.appendChild(el("div", { class: "naam", text: item.naam }));
+    k.appendChild(el("div", { class: "score" }, [String(item.tot), el("small", { text: "punten" })]));
+    k.appendChild(el("div", { class: "detail", text: detail }));
+    return k;
+  }
+  function rangLijst(lijst, sleutel, maak) {
+    var ol = el("ol", { class: "rang" });
+    if (!lijst.length) { ol.appendChild(el("li", { class: "leeg", text: "Nog geen scores." })); return ol; }
+    var max = toonAlles[sleutel] ? lijst.length : Math.min(10, lijst.length);
+    for (var i = 0; i < max; i++) ol.appendChild(maak(lijst[i], i));
+    return ol;
+  }
+  function meerKnop(lijst, sleutel) {
+    if (lijst.length <= 10) return null;
+    return el("button", { type: "button", class: "knop knop-licht toon-meer", text: toonAlles[sleutel] ? "Toon top 10" : "Toon alle " + lijst.length, onclick: function () { toonAlles[sleutel] = !toonAlles[sleutel]; tekenUitslag(); } });
+  }
+  function spelerRij(p, i) {
+    return el("li", null, [
+      el("span", { class: "pos", text: String(i + 1) }),
+      el("span", { class: "wie" }, [el("b", null, [p.naam, p.gelijk ? el("span", { class: "gelijk", text: "ex aequo" }) : null]), el("span", { text: p.ploeg + " · baan " + p.baan })]),
+      el("span", { class: "pt" }, [String(p.tot), el("small", { class: "num", text: p.s1 + " + " + (p.s2 == null ? "…" : p.s2) })])
+    ]);
+  }
+  function ploegRij(p, i) {
+    return el("li", { class: p.ok ? null : "uit" }, [
+      el("span", { class: "pos", text: p.ok ? String(i + 1) : "–" }),
+      el("span", { class: "wie" }, [el("b", null, [p.naam, p.gelijk ? el("span", { class: "gelijk", text: "ex aequo" }) : null]),
+        el("span", { text: p.ok ? "Baan " + p.baan + " · " + p.spelers.join(", ") : "Baan " + p.baan + " · " + p.aantal + " van 4 spelers aangeduid" })]),
+      el("span", { class: "pt" }, [String(p.tot), el("small", { class: "num", text: p.s1 + " + " + p.s2 })])
+    ]);
+  }
+  function tekenUitslag() {
+    var doos = document.getElementById("uitslag"); doos.innerHTML = "";
+    var f = fase(), ploegen = ploegenLijst(), M = spelersLijst("M"), V = spelersLijst("V");
+    var ploegWin = ploegen.filter(function (p) { return p.ok; })[0];
+    if (alleenLezen && geenToegang) {
+      doos.appendChild(el("div", { class: "melding", text: "De uitslag kan niet geladen worden." }));
+      return;
+    }
+    var label = f.actief === 0 ? "Nog geen scores" : f.eind ? "Eindstand" : f.s2 > 0 ? "Spel 2 bezig" : f.s1 < f.actief ? "Spel 1 bezig" : "Tussenstand na spel 1";
+    doos.appendChild(el("div", { class: "balk" }, [
+      el("div", { class: "fase" }, [
+        el("span", { class: "lint", text: label }),
+        f.actief ? el("span", { class: "klein", text: "Spel 1 ingevuld op " + f.s1 + " van " + f.actief + " banen · spel 2 op " + f.s2 + " van " + f.actief }) : null
+      ]),
+      el("button", { type: "button", class: "knop knop-rand", id: "b-groot", text: document.body.classList.contains("groot") ? "Gewone weergave" : "Toon op groot scherm", onclick: grootScherm })
+    ]));
+    var voorlopig = f.eind ? "" : " (voorlopig)";
+    doos.appendChild(el("div", { class: "winnaars" }, [
+      winnaarKaart("Guy Jooris Trofee" + voorlopig, ploegWin, true, ploegWin ? "Baan " + ploegWin.baan + " · " + ploegWin.spelers.join(", ") : "", "Nog geen ploeg met 4 aangeduide spelers."),
+      winnaarKaart("Beste speler" + voorlopig, M[0], false, M[0] ? M[0].ploeg + " · " + M[0].s1 + " + " + (M[0].s2 == null ? "…" : M[0].s2) : "", "Nog geen mannelijke speler met een score."),
+      winnaarKaart("Beste speelster" + voorlopig, V[0], false, V[0] ? V[0].ploeg + " · " + V[0].s1 + " + " + (V[0].s2 == null ? "…" : V[0].s2) : "", "Nog geen vrouwelijke speler met een score.")
+    ]));
+    doos.appendChild(el("div", { class: "lijsten" }, [
+      el("section", { class: "lijst" }, [el("h3", { style: "font-size:1.1rem", text: "Ploegen" }), rangLijst(ploegen, "ploeg", ploegRij), meerKnop(ploegen, "ploeg")]),
+      el("section", { class: "lijst" }, [el("h3", { style: "font-size:1.1rem", text: "Mannen" }), rangLijst(M, "M", spelerRij), meerKnop(M, "M")]),
+      el("section", { class: "lijst" }, [el("h3", { style: "font-size:1.1rem", text: "Vrouwen" }), rangLijst(V, "V", spelerRij), meerKnop(V, "V")])
+    ]));
+  }
+  function grootScherm() {
+    var aan = !document.body.classList.contains("groot");
+    document.body.classList.toggle("groot", aan);
+    try {
+      if (aan && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+      if (!aan && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    } catch (e) {}
+    tekenUitslag();
+  }
+  document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement && document.body.classList.contains("groot")) { document.body.classList.remove("groot"); tekenUitslag(); } });
+
+  /* ---------- beheer ---------- */
+  function csv() {
+    var r = [["Baan", "Afdeling", "Speler", "M/V", "Spel 1", "Spel 2", "Totaal", "Trofee"]];
+    Object.keys(banen).map(Number).sort(function (a, b) { return a - b; }).forEach(function (nr) {
+      var b = banen[nr];
+      b.spelers.forEach(function (s) { if (heeft(s)) r.push([nr, b.afdeling, s.naam.trim(), s.mv, s.s1 == null ? "" : s.s1, s.s2 == null ? "" : s.s2, totaal(s), s.beker ? "x" : ""]); });
+    });
+    return r.map(function (rij) { return rij.map(function (c) { c = String(c); return /[\t"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join("\t"); }).join("\n");
+  }
+  var uit = document.getElementById("beheer-uit");
+  document.getElementById("b-csv").addEventListener("click", function () {
+    var tekst = csv(), knop = this;
+    function terug() { uit.innerHTML = ""; var t = el("textarea", { readonly: true, "aria-label": "Alle scores" }); t.value = tekst; uit.appendChild(el("p", { class: "klein", text: "Selecteer en kopieer de tekst hieronder (Ctrl+C) en plak in Excel." })); uit.appendChild(t); t.select(); }
+    try { navigator.clipboard.writeText(tekst).then(function () { knop.textContent = "Gekopieerd, plak in Excel"; setTimeout(function () { knop.textContent = "Kopieer alle scores (Excel)"; }, 2200); }, terug); } catch (e) { terug(); }
+  });
+  function bevestig(knop, vraag, actie) {
+    knop.addEventListener("click", function () {
+      if (knop.dataset.zeker) { delete knop.dataset.zeker; knop.textContent = knop.dataset.orig; knop.classList.remove("knop-rood"); actie(); return; }
+      knop.dataset.orig = knop.textContent; knop.dataset.zeker = "1"; knop.textContent = vraag; knop.classList.add("knop-rood");
+      setTimeout(function () { if (knop.dataset.zeker) { delete knop.dataset.zeker; knop.textContent = knop.dataset.orig; knop.classList.remove("knop-rood"); } }, 5000);
+    });
+  }
+  function vervangAlles(nieuw) {
+    for (var nr = 1; nr <= AANTAL_BANEN; nr++) { banen[nr] = nieuw(nr); bewaar(nr); }
+    tekenAlles();
+  }
+  bevestig(document.getElementById("b-wis"), "Klik nogmaals: alles wissen", function () { vervangAlles(legeBaan); });
+  bevestig(document.getElementById("b-demo"), "Klik nogmaals: huidige gegevens vervangen", function () { vervangAlles(demoBaan); });
+
+  // Fictieve testgegevens, enkel om de app uit te proberen.
+  var VOORN = { M: ["Tom", "Pieter", "Koen", "Jens", "Wout", "Bram", "Lars", "Dries", "Sven", "Ruben", "Joris", "Arne"], V: ["Lies", "Sara", "Eva", "Fien", "Lotte", "Nele", "Hanne", "Ines", "Marie", "Elke", "Kato", "Joke"] };
+  var ACHTERN = ["Peeters", "Janssens", "Maes", "Jacobs", "Mertens", "Willems", "Claes", "Goossens", "Wouters", "De Smet", "Dubois", "Hermans", "Aerts", "Lambrechts", "Michiels", "Vermeulen"];
+  var DEMO_AFD = ["Test Keuken", "Test Onthaal", "Test Logistiek", "Test Technische dienst", "Test Ergotherapie", "Test Verpleegeenheid A", "Test Verpleegeenheid B", "Test Administratie", "Test ICT", "Test Schoonmaak"];
+  function demoBaan(nr) {
+    var b = legeBaan(nr);
+    if (nr > DEMO_AFD.length) return b;
+    b.afdeling = DEMO_AFD[nr - 1];
+    var n = 5 + ((nr * 7) % 4);
+    for (var i = 0; i < n; i++) {
+      var mv = (nr + i) % 2 ? "M" : "V", r = (nr * 31 + i * 17);
+      b.spelers[i] = { naam: VOORN[mv][(nr + i * 5) % 12] + " " + ACHTERN[(nr * 3 + i) % ACHTERN.length], mv: mv,
+        s1: 60 + (r * 13) % 95, s2: nr <= 7 ? 60 + (r * 29) % 100 : null, beker: i < 4 };
+    }
+    return b;
+  }
+
+  /* ---------- routes ---------- */
+  function tekenAlles() { tekenBanen(); if (!document.getElementById("v-uitslag").hidden) tekenUitslag(); }
+  function route() {
+    var h = location.hash.slice(1), m = alleenLezen ? null : /^baan-(\d+)$/.exec(h);
+    var view = h === "spelregels" ? "regels" : (h === "uitslag" || alleenLezen) ? "uitslag" : "invoer";
+    ["invoer", "uitslag", "regels"].forEach(function (v) {
+      document.getElementById("v-" + v).hidden = v !== view;
+      document.getElementById("tab-" + v).setAttribute("aria-current", v === view ? "page" : "false");
+    });
+    if (m && +m[1] >= 1 && +m[1] <= AANTAL_BANEN) openBaan(+m[1]); else if (open != null) sluitPaneel();
+    tekenAlles();
+  }
+  window.addEventListener("hashchange", route);
+  route();
+  startDb();
+})();
+</script>
+
+</body>
+</html>
