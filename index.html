@@ -216,6 +216,36 @@ table.blad{width:100%;border-collapse:collapse;min-width:640px}
 .ere-pt{font-family:var(--font-kop);font-weight:800;font-size:1.2rem;align-self:center}
 @media (max-width:400px){.ere-raster{grid-template-columns:1fr}}
 
+
+/* ===== Bowling-look ===== */
+/* 1. Kegeldriehoek in de kop */
+.kegels{position:absolute;right:max(16px,6vw);top:96px;width:min(230px,24vw);opacity:.95;z-index:1;pointer-events:none}
+.kegels .p{fill:#fff}.kegels .s{fill:var(--rood)}
+@media (max-width:700px){.kegels{width:110px;top:auto;bottom:70px;right:16px;opacity:.9}}
+/* 2. Baanpijltjes als scheiding onder de kop */
+.pijlen{display:flex;justify-content:center;gap:clamp(14px,4vw,42px);margin:-6px 0 18px}
+.pijlen span{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:18px solid var(--rood);opacity:.85}
+.pijlen span:nth-child(odd){transform:translateY(8px)}
+/* 3. Bowlingballen als plaatsnummers */
+.rang .pos{position:relative;width:32px;height:32px;background:radial-gradient(circle at 32% 28%,#6b5d60 0,#2A1D1F 60%)!important;color:#fff!important;font-size:.8rem}
+.rang .pos::after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.35);top:5px;left:18px;box-shadow:5px 3px 0 rgba(255,255,255,.35),-1px 6px 0 rgba(255,255,255,.35)}
+.rang li:nth-child(1) .pos{background:radial-gradient(circle at 32% 28%,#f3d27a 0,#B8891E 65%)!important}
+.rang li:nth-child(2) .pos{background:radial-gradient(circle at 32% 28%,#e6eaee 0,#8C96A1 65%)!important}
+.rang li:nth-child(3) .pos{background:radial-gradient(circle at 32% 28%,#e3a777 0,#9A5C2C 65%)!important}
+/* 4. Scorebord-vakjes zoals op het bowlingscherm */
+.rang .pt{display:flex;align-items:stretch;border:1.5px solid var(--inkt);border-radius:4px;overflow:hidden;font-size:1rem}
+.rang .pt small{order:-1;display:flex;align-items:center;padding:0 7px;border-right:1.5px solid var(--inkt);background:var(--vlak);font-size:.75rem;color:var(--inkt)}
+.rang .pt{padding:0}.rang .pt>*:not(small){padding:3px 9px}
+.pt-tot{padding:4px 9px;display:flex;align-items:center}
+/* 5. Houten baan op de winnaarskaarten */
+.winnaar{background-image:repeating-linear-gradient(90deg,rgba(201,154,46,.10) 0 18px,rgba(201,154,46,.04) 18px 36px)!important}
+.winnaar.hoofd{background:var(--rood)!important;background-image:none!important}
+.winnaar .kegel{opacity:.9;width:64px;height:64px}
+/* 6. STRIKE-lint voor de leider */
+.strike{display:inline-block;transform:rotate(-4deg);background:#fff;color:var(--rood);font-family:var(--font-kop);font-weight:800;font-size:.75rem;letter-spacing:.12em;padding:3px 10px;border-radius:4px;justify-self:start}
+/* Baankaarten met een strookje houten baan */
+.baan{background:linear-gradient(180deg,#F6E7C8 0 6px,var(--wit) 6px)}
+
 /* Alleen lezen (iedereen behalve de eigenaar) */
 body.alleen-lezen #tab-invoer,body.alleen-lezen #v-invoer,body.alleen-lezen .kop p{display:none}
 
@@ -260,10 +290,12 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     <p class="datum" id="datum" hidden></p>
     <p>Guy Jooris Trofee en de beste speler en speelster van de avond. Neem per baan het wedstrijdblad over na spel 1 en na spel 2.</p>
   </div>
+  <svg class="kegels" viewBox="0 0 260 150" aria-hidden="true"><g transform="translate(181.0,130)"><g class="pin"><path class="p" d="M0 -26c4 0 6 3.5 6 7 0 3-1.4 5-2.3 7 3.7 3.7 7.8 9.5 7.8 17.2 0 8-3.7 14.3-6.2 17.8H-5.3c-2.5-3.5-6.2-9.8-6.2-17.8 0-7.7 4.1-13.5 7.8-17.2C-4.6-14-6-16-6-19c0-3.5 2-7 6-7z"/><rect class="s" x="-4.2" y="-14" width="8.4" height="2.2" rx="1"/><rect class="s" x="-4.6" y="-10" width="9.2" height="2.2" rx="1"/></g></g><g transform="translate(147.0,130)"><g class="pin"><path class="p" d="M0 -26c4 0 6 3.5 6 7 0 3-1.4 5-2.3 7 3.7 3.7 7.8 9.5 7.8 17.2 0 8-3.7 14.3-6.2 17.8H-5.3c-2.5-3.5-6.2-9.8-6.2-17.8 0-7.7 4.1-13.5 7.8-17.2C-4.6-14-6-16-6-19c0-3.5 2-7 6-7z"/><rect class="s" x="-4.2" y="-14" width="8.4" height="2.2" rx="1"/><rect class="s" x="-4.6" y="-10" width="9.2" height="2.2" rx="1"/></g></g><g transform="translate(113.0,130)"><g class="pin"><path class="p" d="M0 -26c4 0 6 3.5 6 7 0 3-1.4 5-2.3 7 3.7 3.7 7.8 9.5 7.8 17.2 0 8-3.7 14.3-6.2 17.8H-5.3c-2.5-3.5-6.2-9.8-6.2-17.8 0-7.7 4.1-13.5 7.8-17.2C-4.6-14-6-16-6-19c0-3.5 2-7 6-7z"/><rect class="s" x="-4.2" y="-14" width="8.4" height="2.2" rx="1"/><rect class="s" x="-4.6" y="-10" width="9.2" height="2.2" rx="1"/></g></g><g transform="translate(79.0,130)"><g class="pin"><path class="p" d="M0 -26c4 0 6 3.5 6 7 0 3-1.4 5-2.3 7 3.7 3.7 7.8 9.5 7.8 17.2 0 8-3.7 14.3-6.2 17.8H-5.3c-2.5-3.5-6.2-9.8-6.2-17.8 0-7.7 4.1-13.5 7.8-17.2C-4.6-14-6-16-6-19c0-3.5 2-7 6-7z"/><rect class="s" x="-4.2" y="-14" width="8.4" height="2.2" rx="1"/><rect class="s" x="-4.6" y="-10" width="9.2" height="2.2" rx="1"/></g></g><g transform="translate(164.0,100)"><g class="pin"><path class="p" d="M0 -26c4 0 6 3.5 6 7 0 3-1.4 5-2.3 7 3.7 3.7 7.8 9.5 7.8 17.2 0 8-3.7 14.3-6.2 17.8H-5.3c-2.5-3.5-6.2-9.8-6.2-17.8 0-7.7 4.1-13.5 7.8-17.2C-4.6-14-6-16-6-19c0-3.5 2-7 6-7z"/><rect class="s" x="-4.2" y="-14" width="8.4" height="2.2" rx="1"/><rect class="s" x="-4.6" y="-10" width="9.2" height="2.2" rx="1"/></g></g><g transform="translate(130.0,100)"><g class="pin"><path class="p" d="M0 -26c4 0 6 3.5 6 7 0 3-1.4 5-2.3 7 3.7 3.7 7.8 9.5 7.8 17.2 0 8-3.7 14.3-6.2 17.8H-5.3c-2.5-3.5-6.2-9.8-6.2-17.8 0-7.7 4.1-13.5 7.8-17.2C-4.6-14-6-16-6-19c0-3.5 2-7 6-7z"/><rect class="s" x="-4.2" y="-14" width="8.4" height="2.2" rx="1"/><rect class="s" x="-4.6" y="-10" width="9.2" height="2.2" rx="1"/></g></g><g transform="translate(96.0,100)"><g class="pin"><path class="p" d="M0 -26c4 0 6 3.5 6 7 0 3-1.4 5-2.3 7 3.7 3.7 7.8 9.5 7.8 17.2 0 8-3.7 14.3-6.2 17.8H-5.3c-2.5-3.5-6.2-9.8-6.2-17.8 0-7.7 4.1-13.5 7.8-17.2C-4.6-14-6-16-6-19c0-3.5 2-7 6-7z"/><rect class="s" x="-4.2" y="-14" width="8.4" height="2.2" rx="1"/><rect class="s" x="-4.6" y="-10" width="9.2" height="2.2" rx="1"/></g></g><g transform="translate(147.0,70)"><g class="pin"><path class="p" d="M0 -26c4 0 6 3.5 6 7 0 3-1.4 5-2.3 7 3.7 3.7 7.8 9.5 7.8 17.2 0 8-3.7 14.3-6.2 17.8H-5.3c-2.5-3.5-6.2-9.8-6.2-17.8 0-7.7 4.1-13.5 7.8-17.2C-4.6-14-6-16-6-19c0-3.5 2-7 6-7z"/><rect class="s" x="-4.2" y="-14" width="8.4" height="2.2" rx="1"/><rect class="s" x="-4.6" y="-10" width="9.2" height="2.2" rx="1"/></g></g><g transform="translate(113.0,70)"><g class="pin"><path class="p" d="M0 -26c4 0 6 3.5 6 7 0 3-1.4 5-2.3 7 3.7 3.7 7.8 9.5 7.8 17.2 0 8-3.7 14.3-6.2 17.8H-5.3c-2.5-3.5-6.2-9.8-6.2-17.8 0-7.7 4.1-13.5 7.8-17.2C-4.6-14-6-16-6-19c0-3.5 2-7 6-7z"/><rect class="s" x="-4.2" y="-14" width="8.4" height="2.2" rx="1"/><rect class="s" x="-4.6" y="-10" width="9.2" height="2.2" rx="1"/></g></g><g transform="translate(130.0,40)"><g class="pin"><path class="p" d="M0 -26c4 0 6 3.5 6 7 0 3-1.4 5-2.3 7 3.7 3.7 7.8 9.5 7.8 17.2 0 8-3.7 14.3-6.2 17.8H-5.3c-2.5-3.5-6.2-9.8-6.2-17.8 0-7.7 4.1-13.5 7.8-17.2C-4.6-14-6-16-6-19c0-3.5 2-7 6-7z"/><rect class="s" x="-4.2" y="-14" width="8.4" height="2.2" rx="1"/><rect class="s" x="-4.6" y="-10" width="9.2" height="2.2" rx="1"/></g></g><g class="bal-svg"><circle cx="236" cy="128" r="17" fill="#2A1D1F"/><circle cx="230" cy="121" r="2.6" fill="#6b5d60"/><circle cx="238" cy="119" r="2.6" fill="#6b5d60"/><circle cx="235" cy="127" r="2.6" fill="#6b5d60"/></g></svg>
   <svg class="golf" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0,120 L0,96 C320,40 760,0 1440,64 L1440,120 Z"/></svg>
 </header>
 
 <main class="wrap">
+  <div class="pijlen" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   <div class="balk">
     <nav class="wissel" aria-label="Weergave">
       <a href="#invoer" id="tab-invoer">Invoer per baan</a>
@@ -864,6 +896,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     var k = el("div", { class: "winnaar" + (hoofd ? " hoofd" : "") }, [el("span", { class: "titel", text: titel })]);
     k.appendChild(svg(KEGEL));
     if (!item) { k.appendChild(el("p", { class: "leegtekst", style: "margin:0", text: leegtekst })); return k; }
+    if (hoofd) k.appendChild(el("span", { class: "strike", text: "STRIKE! Aan de leiding" }));
     k.appendChild(el("div", { class: "naam", text: item.naam }));
     k.appendChild(el("div", { class: "score" }, [String(item.tot), el("small", { text: "punten" })]));
     k.appendChild(el("div", { class: "detail", text: detail }));
@@ -884,7 +917,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     return el("li", null, [
       el("span", { class: "pos", text: String(i + 1) }),
       el("span", { class: "wie" }, [el("b", null, [p.naam, p.gelijk ? el("span", { class: "gelijk", text: "ex aequo" }) : null]), el("span", { text: p.ploeg + " · baan " + p.baan })]),
-      el("span", { class: "pt" }, [String(p.tot), el("small", { class: "num", text: p.s1 + " + " + (p.s2 == null ? "…" : p.s2) })])
+      el("span", { class: "pt" }, [el("span",{class:"pt-tot",text:String(p.tot)}), el("small", { class: "num", text: p.s1 + " | " + (p.s2 == null ? "–" : p.s2) })])
     ]);
   }
   function ploegRij(p, i) {
@@ -892,7 +925,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
       el("span", { class: "pos", text: p.ok ? String(i + 1) : "–" }),
       el("span", { class: "wie" }, [el("b", null, [p.naam, p.gelijk ? el("span", { class: "gelijk", text: "ex aequo" }) : null]),
         el("span", { text: p.ok ? "Baan " + p.baan + " · " + p.spelers.join(", ") : "Baan " + p.baan + " · " + p.aantal + " van 4 spelers aangeduid" })]),
-      el("span", { class: "pt" }, [String(p.tot), el("small", { class: "num", text: p.s1 + " + " + p.s2 })])
+      el("span", { class: "pt" }, [el("span",{class:"pt-tot",text:String(p.tot)}), el("small", { class: "num", text: p.s1 + " | " + p.s2 })])
     ]);
   }
   // Rekent op een andere editie door tijdelijk de banen te wisselen.
