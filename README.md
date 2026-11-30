@@ -40,6 +40,8 @@ staat alleen op dat toestel.
 1. **Nieuwe sleutel.** Je GitHub-sleutel vervalt op de datum die je koos. Maak een week voor de
    bowlingavond een nieuwe (zelfde stappen als in deel 1, of open de oude sleutel op GitHub en klik
    op **Regenerate token**). Klik in de app op **Afmelden**, dan op **Beheerder** en plak de nieuwe sleutel.
+   Vul onder **Beheer** ook de vervaldatum van de sleutel in: de app waarschuwt je dan vanaf 30 dagen
+   op voorhand (alleen jij ziet die melding).
 2. **Nieuwe editie.** Onder **Beheer** klik je op **Nieuwe editie starten**. De banen worden leeg,
    de titel toont het nieuwe jaar. Klik op **Publiceer uitslag** zodat iedereen de nieuwe editie ziet.
 3. **Vergelijken.** Het tabblad **Erelijst** toont de winnaars van elk jaar. In **Uitslag** kies je

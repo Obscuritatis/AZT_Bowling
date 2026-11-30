@@ -276,6 +276,8 @@ body.groot .winnaar .score{font-size:4rem}
 .loginkaart{background:var(--wit);border-radius:18px;padding:24px;width:min(420px,100%);display:grid;gap:14px;box-shadow:0 18px 40px rgba(60,0,8,.25)}
 input[type=password]{width:100%;border:1.5px solid var(--lijn);border-radius:10px;padding:9px 11px;background:var(--wit)}
 input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 0 3px rgba(190,22,34,.15)}
+.sleutel-waarschuwing{margin:8px 0 0;max-width:46ch;text-align:left}
+input[type=date]{width:100%;border:1.5px solid var(--lijn);border-radius:10px;padding:8px 11px;background:var(--wit);font:inherit}
 .fouttekst{margin:0;color:var(--rood);font-weight:700;font-size:.9rem;min-height:1.2em}
 .pin{transform-box:fill-box;transform-origin:50% 100%}
 .rolbal{position:absolute;left:0;z-index:2;border-radius:50%;background:radial-gradient(circle at 32% 28%,#6b5d60 0,#2A1D1F 62%);box-shadow:0 3px 6px rgba(0,0,0,.25);pointer-events:none}
@@ -345,6 +347,7 @@ table.ploegblad{width:100%;border-collapse:collapse;font-variant-numeric:tabular
         <button type="button" class="knop knop-rand" id="b-wis">Alles wissen</button>
         <button type="button" class="knop knop-rand" id="b-editie">Nieuwe editie starten</button>
       </div>
+      <div class="veld" style="max-width:280px;margin-top:6px"><label for="f-verval">Je GitHub-sleutel vervalt op</label><input type="date" id="f-verval"></div>
       <div id="beheer-uit"></div>
     </section>
   </section>
@@ -442,6 +445,7 @@ table.ploegblad{width:100%;border-collapse:collapse;font-variant-numeric:tabular
     <h2 style="font-size:1.3rem">Beheerder</h2>
     <p class="klein" style="margin:0">Alleen nodig om scores in te vullen. Plak je GitHub-sleutel (token). Die blijft enkel in deze browser bewaard. Kijkers hebben niets nodig.</p>
     <div class="veld"><label for="l-pw">GitHub-sleutel</label><input type="password" id="l-pw" autocomplete="off" placeholder="github_pat_…"></div>
+    <div class="veld"><label for="l-verval">Vervaldatum van de sleutel (niet verplicht)</label><input type="date" id="l-verval"></div>
     <p class="fouttekst" id="l-fout" role="alert"></p>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" class="knop knop-rood">Bewaar sleutel</button><button type="button" class="knop knop-rand" id="l-annuleer">Annuleren</button></div>
   </form>

@@ -88,10 +88,28 @@
     try { if (aan) localStorage.setItem(ONGEPUB_KEY, "1"); else localStorage.removeItem(ONGEPUB_KEY); } catch (e) {}
     tekenPublicatie();
   }
+  /* Vervaldatum van de GitHub-sleutel: alleen zichtbaar voor de beheerder, op dit toestel. */
+  var VERVAL_KEY = "azt-bowling-sleutel-verval";
+  function verval() { try { return localStorage.getItem(VERVAL_KEY) || ""; } catch (e) { return ""; } }
+  function zetVerval(v) { try { if (v) localStorage.setItem(VERVAL_KEY, v); else localStorage.removeItem(VERVAL_KEY); } catch (e) {} }
+  function sleutelWaarschuwing() {
+    var v = verval(); if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return "";
+    var d = new Date(v + "T00:00:00"), nu = new Date(); nu.setHours(0, 0, 0, 0); var n = Math.round((d - nu) / 864e5);
+    var datum = d.toLocaleDateString("nl-BE", { day: "numeric", month: "long", year: "numeric" });
+    if (n < 0) return "Je GitHub-sleutel is verlopen op " + datum + ". Maak een nieuwe sleutel (zie handleiding), meld je af en opnieuw aan.";
+    if (n <= 30) return "Je GitHub-sleutel vervalt " + (n === 0 ? "vandaag" : n === 1 ? "morgen" : "over " + n + " dagen") + " (" + datum + "). Maak tijdig een nieuwe sleutel (zie handleiding).";
+    return "";
+  }
+  (function () {
+    var f = document.getElementById("f-verval"); if (!f) return;
+    f.value = verval();
+    f.addEventListener("change", function () { zetVerval(f.value); tekenPublicatie(); });
+  })();
   function tekenPublicatie() {
     var doos = document.getElementById("balk-rechts"); doos.innerHTML = "";
     if (alleenLezen) { zetOpslag(laatstGepubliceerd ? "Bijgewerkt om " + uur(laatstGepubliceerd) : "Live", false); return; }
     zetOpslag(ongepubliceerd ? "Nog niet gepubliceerd" : "Alles gepubliceerd", ongepubliceerd);
+    var w = sleutelWaarschuwing(); if (w) doos.appendChild(el("p", { class: "melding sleutel-waarschuwing", text: w }));
     doos.appendChild(el("button", { type: "button", class: "knop knop-rood", id: "b-publiceer", disabled: publiceertNu || !ongepubliceerd,
       text: publiceertNu ? "Publiceren…" : "Publiceer uitslag", onclick: publiceer }));
   }
@@ -208,6 +226,7 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (repo) {
         if (!repo || !repo.permissions || !repo.permissions.push) { fout.textContent = "Deze sleutel werkt niet of mag niet schrijven in AZT_Bowling. Kijk de stappen in de handleiding na."; return; }
+        var lv = document.getElementById("l-verval").value; if (lv) { zetVerval(lv); var fv = document.getElementById("f-verval"); if (fv) fv.value = lv; }
         zetSleutel(s); fout.textContent = ""; login.hidden = true; document.getElementById("l-pw").value = "";
         zetAlleenLezen(false); haalGepubliceerd(); location.hash = "invoer";
       })
