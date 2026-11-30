@@ -771,15 +771,34 @@
       el("span", { class: "ere-pt num", text: punten == null ? "" : String(punten) })
     ]);
   }
+  function recordsBlok(rec) {
+    function tegel(titel, r) {
+      return el("div", { class: "rec-tegel" }, [
+        el("span", { class: "ere-titel", text: titel }),
+        el("b", { class: "rec-pt num", text: r ? String(r.punten) : "–" }),
+        el("span", { class: "klein", text: r ? r.naam + " · " + r.jaar : "" })
+      ]);
+    }
+    return el("section", { class: "records", "aria-label": "Records aller tijden" }, [
+      el("div", { class: "ere-kop" }, [el("h3", { text: "Records aller tijden" }), el("span", { class: "klein", text: "sinds editie " + rec.vanaf })]),
+      el("div", { class: "rec-raster" }, [tegel("Guy Jooris Trofee", rec.ploeg), tegel("Beste speler", rec.M), tegel("Beste speelster", rec.V), tegel("Hoogste spel", rec.spel)])
+    ]);
+  }
   function tekenErelijst() {
     var doos = document.getElementById("erelijst-doos");
     var jaren = edities.slice().sort(function (a, b) { return b - a; });
     Promise.all(jaren.map(laadEditie)).then(function (lijsten) {
       doos.innerHTML = "";
-      var raster = el("div", { class: "ere-raster" });
+      var raster = el("div", { class: "ere-raster" }), rec = {};
+      function zet(sleutel, naam, detail, punten, j) { if (punten != null && (!rec[sleutel] || punten >= rec[sleutel].punten)) rec[sleutel] = { naam: naam, detail: detail, punten: punten, jaar: j }; }
       jaren.forEach(function (j, i) {
         var w = winnaarsVan(lijsten[i]);
         if (!w.spelers) return;
+        rec.vanaf = j;
+        if (w.ploeg) zet("ploeg", w.ploeg.naam, null, w.ploeg.tot, j);
+        if (w.M) zet("M", w.M.naam, null, w.M.tot, j);
+        if (w.V) zet("V", w.V.naam, null, w.V.tot, j);
+        if (w.hoogste) zet("spel", w.hoogste.naam, null, w.hoogste.score, j);
         raster.appendChild(el("article", { class: "ere-kaart" + (j === editie ? " huidig" : "") }, [
           el("div", { class: "ere-kop" }, [el("h3", { text: String(j) }), el("span", { class: "klein", text: w.spelers + " spelers" + (j === editie && !w.eind ? " · nog bezig" : "") })]),
           ereRij("Guy Jooris Trofee", w.ploeg && w.ploeg.naam, w.ploeg && w.ploeg.spelers.join(", "), w.ploeg && w.ploeg.tot),
@@ -788,6 +807,7 @@
           ereRij("Hoogste spel", w.hoogste && w.hoogste.naam, null, w.hoogste && w.hoogste.score)
         ]));
       });
+      if (rec.vanaf) doos.appendChild(recordsBlok(rec));
       if (!raster.children.length) doos.appendChild(el("p", { class: "klein", text: "Nog geen uitslagen. Na de eerste bowlingavond verschijnen hier de winnaars." }));
       else doos.appendChild(raster);
     });
