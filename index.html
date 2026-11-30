@@ -288,13 +288,13 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
   </section>
 
   <section id="v-uitslag" hidden>
-    <div id="uitslag"></div>
+    <div id="uitslag-doos"></div>
   </section>
 
   <section id="v-erelijst" hidden aria-labelledby="ere-titel">
     <div class="regels-kop" style="margin-bottom:20px"><span class="lint" id="ere-titel">Erelijst</span>
       <p class="klein" style="margin:0">De winnaars van elke editie van de bowlingcompetitie.</p></div>
-    <div id="erelijst"></div>
+    <div id="erelijst-doos"></div>
   </section>
 
   <section id="v-regels" class="regels" hidden aria-labelledby="regels-titel">
@@ -900,7 +900,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     return s;
   }
   function tekenUitslagIntern() {
-    var doos = document.getElementById("uitslag"); doos.innerHTML = "";
+    var doos = document.getElementById("uitslag-doos"); doos.innerHTML = "";
     var f = fase(), ploegen = ploegenLijst(), M = spelersLijst("M"), V = spelersLijst("V");
     var ploegWin = ploegen.filter(function (p) { return p.ok; })[0];
     if (alleenLezen && geenToegang) {
@@ -1014,7 +1014,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     ]);
   }
   function tekenErelijst() {
-    var doos = document.getElementById("erelijst");
+    var doos = document.getElementById("erelijst-doos");
     var jaren = edities.slice().sort(function (a, b) { return b - a; });
     Promise.all(jaren.map(laadEditie)).then(function (lijsten) {
       doos.innerHTML = "";
