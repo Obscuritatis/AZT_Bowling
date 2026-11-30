@@ -35,6 +35,19 @@ staat alleen op dat toestel.
 - Jij klikt rechtsboven op **Beheerder** (eenmalig, zie hierboven). Daarna zie je **Invoer per baan**.
 - Na elk ingevuld wedstrijdblad klik je op **Publiceer uitslag**.
 
+## Elk jaar opnieuw
+
+1. **Nieuwe sleutel.** Je GitHub-sleutel vervalt op de datum die je koos. Maak een week voor de
+   bowlingavond een nieuwe (zelfde stappen als in deel 1, of open de oude sleutel op GitHub en klik
+   op **Regenerate token**). Klik in de app op **Afmelden**, dan op **Beheerder** en plak de nieuwe sleutel.
+2. **Nieuwe editie.** Onder **Beheer** klik je op **Nieuwe editie starten**. De banen worden leeg,
+   de titel toont het nieuwe jaar. Klik op **Publiceer uitslag** zodat iedereen de nieuwe editie ziet.
+3. **Vergelijken.** Het tabblad **Erelijst** toont de winnaars van elk jaar. In **Uitslag** kies je
+   bovenaan een ouder jaar om de volledige stand van toen te bekijken.
+
+Elke editie staat als eigen bestand in de map `data` (bv. `data/2026.json`), de lijst van edities
+in `data/edities.json`. Een oude editie verbeteren kan door dat bestand op GitHub aan te passen.
+
 ## Oefenen
 
 Onder **Beheer** kun je testgegevens laden en alles wissen. Publiceer je testgegevens,

@@ -197,6 +197,22 @@ table.blad{width:100%;border-collapse:collapse;min-width:640px}
 .regels-slot{margin:0;font-family:var(--font-kop);font-weight:700;font-size:1.1rem;text-align:center}
 @media (max-width:900px){.kort,.prijzen,.regelkaarten{grid-template-columns:1fr}}
 
+/* Erelijst en jaarkeuze */
+.jaarkeuze{border:1.5px solid var(--lijn);border-radius:99px;padding:7px 14px;background:var(--wit);font-family:var(--font-kop);font-weight:700;color:var(--rood)}
+.ere-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.ere-kaart{border:1px solid var(--lijn);border-radius:18px;overflow:hidden;display:grid;align-content:start}
+.ere-kop{background:var(--rood-zacht);padding:14px 18px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ere-kop h3{font-size:2rem;font-weight:800;color:var(--rood);font-variant-numeric:tabular-nums}
+.ere-kaart.huidig .ere-kop{background:var(--rood)}
+.ere-kaart.huidig .ere-kop h3,.ere-kaart.huidig .ere-kop .klein{color:var(--wit)}
+.ere-rij{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 18px;border-top:1px solid var(--lijn)}
+.ere-titel{grid-column:1/-1;font-family:var(--font-kop);font-weight:800;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--rood)}
+.ere-wie{min-width:0}
+.ere-wie b{display:block;font-family:var(--font-kop);overflow-wrap:anywhere}
+.ere-wie span{display:block;font-size:.8rem;color:var(--grijs);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ere-pt{font-family:var(--font-kop);font-weight:800;font-size:1.2rem;align-self:center}
+@media (max-width:400px){.ere-raster{grid-template-columns:1fr}}
+
 /* Alleen lezen (iedereen behalve de eigenaar) */
 body.alleen-lezen #tab-invoer,body.alleen-lezen #v-invoer,body.alleen-lezen .kop p{display:none}
 
@@ -235,7 +251,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
       </div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="opslag lokaal" id="opslag">Verbinden…</span><button type="button" class="knop knop-wit-klein" id="b-install" hidden>Installeer als app</button><button type="button" class="knop knop-wit-klein" id="b-login" hidden>Aanmelden</button></div>
     </div>
-    <h1>Bowlingcompetitie 2026</h1>
+    <h1 id="titel">Bowlingcompetitie 2026</h1>
     <p>Guy Jooris Trofee en de beste speler en speelster van de avond. Neem per baan het wedstrijdblad over na spel 1 en na spel 2.</p>
   </div>
   <svg class="golf" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0,120 L0,96 C320,40 760,0 1440,64 L1440,120 Z"/></svg>
@@ -246,6 +262,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     <nav class="wissel" aria-label="Weergave">
       <a href="#invoer" id="tab-invoer">Invoer per baan</a>
       <a href="#uitslag" id="tab-uitslag">Uitslag</a>
+      <a href="#erelijst" id="tab-erelijst">Erelijst</a>
       <a href="#spelregels" id="tab-regels">Spelregels</a>
     </nav>
     <div id="balk-rechts"></div>
@@ -260,6 +277,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
         <button type="button" class="knop knop-licht" id="b-csv">Kopieer alle scores (Excel)</button>
         <button type="button" class="knop knop-rand" id="b-demo">Testgegevens laden</button>
         <button type="button" class="knop knop-rand" id="b-wis">Alles wissen</button>
+        <button type="button" class="knop knop-rand" id="b-editie">Nieuwe editie starten</button>
       </div>
       <div id="beheer-uit"></div>
     </section>
@@ -269,9 +287,15 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     <div id="uitslag"></div>
   </section>
 
+  <section id="v-erelijst" hidden aria-labelledby="ere-titel">
+    <div class="regels-kop" style="margin-bottom:20px"><span class="lint" id="ere-titel">Erelijst</span>
+      <p class="klein" style="margin:0">De winnaars van elke editie van de bowlingcompetitie.</p></div>
+    <div id="erelijst"></div>
+  </section>
+
   <section id="v-regels" class="regels" hidden aria-labelledby="regels-titel">
     <div class="regels-kop">
-      <span class="lint" id="regels-titel">Spelregels editie 2026</span>
+      <span class="lint" id="regels-titel">Spelregels</span>
       <p class="klein" style="margin:0">Een organisatie van het feestcomité van Alexianen Zorggroep Tienen.</p>
     </div>
 
@@ -377,7 +401,10 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
 (function () {
   "use strict";
   var AANTAL_BANEN = 12, SPELERS = 8, BEKER = 4, MAX_SCORE = 300;
-  var LS = "azt-bowling-2026";
+  var START_JAAR = 2026, EDITIE_KEY = "azt-bowling-editie";
+  var editie = (function () { try { var j = +localStorage.getItem(EDITIE_KEY); return j >= 2000 ? j : START_JAAR; } catch (e) { return START_JAAR; } })();
+  var edities = [editie], bekeken = null, archief = {};
+  var LS = "azt-bowling-" + editie;
 
   /* ---------- toestand ---------- */
   function legeBaan(nr) {
@@ -438,7 +465,8 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
   // Iedereen leest scores.json van deze site, zonder aanmelden.
   // De beheerder vult in op zijn eigen toestel en publiceert met een GitHub-sleutel
   // die enkel in zijn eigen browser bewaard wordt.
-  var GH = { owner: "Obscuritatis", repo: "AZT_Bowling", pad: "scores.json", tak: "main" };
+  var GH = { owner: "Obscuritatis", repo: "AZT_Bowling", tak: "main", lijst: "data/edities.json" };
+  function padVan(jaar) { return "data/" + jaar + ".json"; }
   var SLEUTEL_KEY = "azt-bowling-sleutel", ONGEPUB_KEY = "azt-bowling-ongepubliceerd";
   var alleenLezen = false, geenToegang = false, ongepubliceerd = false, publiceertNu = false, laatstGepubliceerd = "";
   function sleutel() { try { return localStorage.getItem(SLEUTEL_KEY) || ""; } catch (e) { return ""; } }
@@ -448,7 +476,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
   function zetAlleenLezen(aan) {
     alleenLezen = aan;
     document.body.classList.toggle("alleen-lezen", aan);
-    if (aan) { if (open != null) sluitPaneel(); if (location.hash !== "#uitslag" && location.hash !== "#spelregels") location.hash = "uitslag"; else route(); }
+    if (aan) { if (open != null) sluitPaneel(); if (["#uitslag", "#spelregels", "#erelijst"].indexOf(location.hash) < 0) location.hash = "uitslag"; else route(); }
     else route();
     var k = document.getElementById("b-login");
     k.hidden = false; k.textContent = aan ? "Beheerder" : "Afmelden";
@@ -468,23 +496,38 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
   }
 
   // Gepubliceerde scores ophalen (met ?t= zodat de browser geen oude versie toont).
+  function haalJson(pad) {
+    return fetch(pad + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+  function wisselEditie(jaar) {
+    editie = jaar; LS = "azt-bowling-" + jaar;
+    try { localStorage.setItem(EDITIE_KEY, String(jaar)); } catch (e) {}
+    for (var nr = 1; nr <= AANTAL_BANEN; nr++) banen[nr] = legeBaan(nr);
+    lokaalLaden(); bekeken = null; zetTitels();
+  }
   function haalGepubliceerd(forceer) {
-    return fetch(GH.pad + "?t=" + Date.now(), { cache: "no-store" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (!d || !d.banen) return;
-        laatstGepubliceerd = d.bijgewerkt || "";
-        if (!alleenLezen && ongepubliceerd && !forceer) { tekenPublicatie(); return; } // eigen wijzigingen niet overschrijven
-        for (var nr = 1; nr <= AANTAL_BANEN; nr++) banen[nr] = normaliseer(nr, d.banen[nr]);
-        lokaalBewaren();
-        if (open && !document.getElementById("paneel").contains(document.activeElement)) tekenPaneel();
-        tekenAlles(); tekenPublicatie();
-      })
-      .catch(function () {});
+    return haalJson(GH.lijst).then(function (lijst) {
+      if (lijst && Array.isArray(lijst.edities)) {
+        edities = lijst.edities.map(Number).filter(function (j) { return j >= 2000; });
+        var huidig = +lijst.huidig || Math.max.apply(null, edities);
+        // Kijkers volgen altijd de huidige editie; de beheerder ook, tenzij hij zelf een nieuwere startte.
+        if (huidig !== editie && (alleenLezen || (huidig > editie && !ongepubliceerd))) wisselEditie(huidig);
+      }
+      if (edities.indexOf(editie) < 0) edities.push(editie);
+      return haalJson(padVan(editie));
+    }).then(function (d) {
+      if (!d || !d.banen) { tekenAlles(); tekenPublicatie(); return; }
+      laatstGepubliceerd = d.bijgewerkt || "";
+      if (!alleenLezen && ongepubliceerd && !forceer) { tekenPublicatie(); return; } // eigen wijzigingen niet overschrijven
+      for (var nr = 1; nr <= AANTAL_BANEN; nr++) banen[nr] = normaliseer(nr, d.banen[nr]);
+      lokaalBewaren();
+      if (open && !document.getElementById("paneel").contains(document.activeElement)) tekenPaneel();
+      tekenAlles(); tekenPublicatie();
+    });
   }
 
-  function api(methode, body) {
-    return fetch("https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/" + GH.pad + (methode === "GET" ? "?ref=" + GH.tak + "&t=" + Date.now() : ""), {
+  function api(pad, methode, body) {
+    return fetch("https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/" + pad + (methode === "GET" ? "?ref=" + GH.tak + "&t=" + Date.now() : ""), {
       method: methode, cache: "no-store",
       headers: { Authorization: "Bearer " + sleutel(), Accept: "application/vnd.github+json" },
       body: body ? JSON.stringify(body) : undefined
@@ -494,16 +537,29 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     if (publiceertNu) return;
     publiceertNu = true; tekenPublicatie();
     var nu = new Date().toISOString();
-    var inhoud = JSON.stringify({ bijgewerkt: nu, banen: banen });
-    var b64 = btoa(unescape(encodeURIComponent(inhoud)));
-    api("GET").then(function (r) {
-      if (r.status === 404) return null;
-      if (!r.ok) throw r.status;
-      return r.json();
-    }).then(function (f) {
-      return api("PUT", { message: "Scores bijgewerkt " + uur(nu), content: b64, branch: GH.tak, sha: f ? f.sha : undefined });
-    }).then(function (r) {
-      if (!r.ok) throw r.status;
+    var jaar = editie;
+    function schrijfBestand(pad, data, bericht) {
+      var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+      return api(pad, "GET").then(function (r) {
+        if (r.status === 404) return null;
+        if (!r.ok) throw r.status;
+        return r.json();
+      }).then(function (f) {
+        return api(pad, "PUT", { message: bericht, content: b64, branch: GH.tak, sha: f ? f.sha : undefined });
+      }).then(function (r) { if (!r.ok) throw r.status; return r; });
+    }
+    schrijfBestand(padVan(jaar), { jaar: jaar, bijgewerkt: nu, banen: banen }, "Scores " + jaar + " bijgewerkt " + uur(nu)).then(function () {
+      // Lijst van edities bijwerken als dit jaar er nog niet in staat of nog niet de huidige is.
+      return haalJson(GH.lijst).then(function (lijst) {
+        var e = lijst && Array.isArray(lijst.edities) ? lijst.edities.map(Number) : [];
+        var huidig = lijst ? +lijst.huidig : 0;
+        if (e.indexOf(jaar) >= 0 && huidig >= jaar) return;
+        if (e.indexOf(jaar) < 0) e.push(jaar);
+        e.sort(function (a, b) { return a - b; });
+        edities = e.slice();
+        return schrijfBestand(GH.lijst, { huidig: Math.max(jaar, huidig || 0), edities: e }, "Editie " + jaar + " toegevoegd");
+      });
+    }).then(function () {
       publiceertNu = false; laatstGepubliceerd = nu; zetOngepubliceerd(false);
       meldBewaard(open, "Gepubliceerd. Binnen ongeveer een minuut ziet iedereen de nieuwe stand.");
     }).catch(function (code) {
@@ -808,7 +864,34 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
       el("span", { class: "pt" }, [String(p.tot), el("small", { class: "num", text: p.s1 + " + " + p.s2 })])
     ]);
   }
+  // Rekent op een andere editie door tijdelijk de banen te wisselen.
+  function metBanen(andere, fn) { var echt = banen; banen = andere; try { return fn(); } finally { banen = echt; } }
   function tekenUitslag() {
+    if (bekeken) metBanen(bekeken.banen, tekenUitslagIntern); else tekenUitslagIntern();
+  }
+  function laadEditie(jaar) {
+    if (jaar === editie) return Promise.resolve(banen);
+    if (archief[jaar]) return Promise.resolve(archief[jaar]);
+    return haalJson(padVan(jaar)).then(function (d) {
+      var b = {}; for (var nr = 1; nr <= AANTAL_BANEN; nr++) b[nr] = normaliseer(nr, d && d.banen ? d.banen[nr] : null);
+      if (d) archief[jaar] = b;
+      return b;
+    });
+  }
+  function jaarKiezer() {
+    if (edities.length < 2) return null;
+    var s = el("select", { id: "f-jaar", "aria-label": "Editie", class: "jaarkeuze" });
+    edities.slice().sort(function (a, b) { return b - a; }).forEach(function (j) {
+      var o = el("option", { value: String(j), text: "Editie " + j }); if (j === (bekeken ? bekeken.jaar : editie)) o.selected = true; s.appendChild(o);
+    });
+    s.addEventListener("change", function () {
+      var j = +s.value;
+      if (j === editie) { bekeken = null; tekenUitslag(); return; }
+      laadEditie(j).then(function (b) { bekeken = { jaar: j, banen: b }; tekenUitslag(); });
+    });
+    return s;
+  }
+  function tekenUitslagIntern() {
     var doos = document.getElementById("uitslag"); doos.innerHTML = "";
     var f = fase(), ploegen = ploegenLijst(), M = spelersLijst("M"), V = spelersLijst("V");
     var ploegWin = ploegen.filter(function (p) { return p.ok; })[0];
@@ -816,15 +899,17 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
       doos.appendChild(el("div", { class: "melding", text: "De uitslag kan niet geladen worden." }));
       return;
     }
-    var label = f.actief === 0 ? "Nog geen scores" : f.eind ? "Eindstand" : f.s2 > 0 ? "Spel 2 bezig" : f.s1 < f.actief ? "Spel 1 bezig" : "Tussenstand na spel 1";
+    var ouder = bekeken && bekeken.jaar !== editie;
+    var label = ouder ? "Eindstand " + bekeken.jaar : f.actief === 0 ? "Nog geen scores" : f.eind ? "Eindstand" : f.s2 > 0 ? "Spel 2 bezig" : f.s1 < f.actief ? "Spel 1 bezig" : "Tussenstand na spel 1";
     doos.appendChild(el("div", { class: "balk" }, [
       el("div", { class: "fase" }, [
         el("span", { class: "lint", text: label }),
-        f.actief ? el("span", { class: "klein", text: "Spel 1 ingevuld op " + f.s1 + " van " + f.actief + " banen · spel 2 op " + f.s2 + " van " + f.actief }) : null
+        jaarKiezer(),
+        f.actief && !ouder ? el("span", { class: "klein", text: "Spel 1 ingevuld op " + f.s1 + " van " + f.actief + " banen · spel 2 op " + f.s2 + " van " + f.actief }) : null
       ]),
       el("button", { type: "button", class: "knop knop-rand", id: "b-groot", text: document.body.classList.contains("groot") ? "Gewone weergave" : "Toon op groot scherm", onclick: grootScherm })
     ]));
-    var voorlopig = f.eind ? "" : " (voorlopig)";
+    var voorlopig = f.eind || ouder ? "" : " (voorlopig)";
     doos.appendChild(el("div", { class: "winnaars" }, [
       winnaarKaart("Guy Jooris Trofee" + voorlopig, ploegWin, true, ploegWin ? "Baan " + ploegWin.baan + " · " + ploegWin.spelers.join(", ") : "", "Nog geen ploeg met 4 aangeduide spelers."),
       winnaarKaart("Beste speler" + voorlopig, M[0], false, M[0] ? M[0].ploeg + " · " + M[0].s1 + " + " + (M[0].s2 == null ? "…" : M[0].s2) : "", "Nog geen mannelijke speler met een score."),
@@ -875,6 +960,16 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
   }
   bevestig(document.getElementById("b-wis"), "Klik nogmaals: alles wissen", function () { vervangAlles(legeBaan); });
   bevestig(document.getElementById("b-demo"), "Klik nogmaals: huidige gegevens vervangen", function () { vervangAlles(demoBaan); });
+  var bEditie = document.getElementById("b-editie");
+  function tekenEditieKnop() { if (!bEditie) return; bEditie.textContent = "Nieuwe editie starten (" + (Math.max.apply(null, edities.concat([editie])) + 1) + ")"; }
+  bevestig(bEditie, "Klik nogmaals: nieuwe editie starten", function () {
+    if (ongepubliceerd) { uit.innerHTML = ""; uit.appendChild(el("p", { class: "fouttekst", text: "Publiceer eerst de scores van " + editie + ", anders gaan ze verloren." })); tekenEditieKnop(); return; }
+    var nieuw = Math.max.apply(null, edities.concat([editie])) + 1;
+    wisselEditie(nieuw);
+    if (edities.indexOf(nieuw) < 0) edities.push(nieuw);
+    zetOngepubliceerd(true); tekenAlles(); tekenEditieKnop();
+    uit.innerHTML = ""; uit.appendChild(el("p", { class: "melding ok", text: "Editie " + nieuw + " is gestart met lege banen. Klik op Publiceer uitslag zodat iedereen de nieuwe editie ziet. De vorige edities blijven in de erelijst staan." }));
+  });
 
   // Fictieve testgegevens, enkel om de app uit te proberen.
   var VOORN = { M: ["Tom", "Pieter", "Koen", "Jens", "Wout", "Bram", "Lars", "Dries", "Sven", "Ruben", "Joris", "Arne"], V: ["Lies", "Sara", "Eva", "Fien", "Lotte", "Nele", "Hanne", "Ines", "Marie", "Elke", "Kato", "Joke"] };
@@ -893,12 +988,60 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     return b;
   }
 
+  /* ---------- erelijst ---------- */
+  function winnaarsVan(b) {
+    return metBanen(b, function () {
+      var hoogste = null;
+      Object.keys(banen).forEach(function (k) { banen[k].spelers.forEach(function (s) { if (!heeft(s)) return; var h = hoogste_(s); if (h && (!hoogste || h > hoogste.score)) hoogste = { naam: s.naam.trim(), score: h }; }); });
+      function hoogste_(s) { return Math.max(s.s1 || 0, s.s2 || 0); }
+      var spelers = 0; Object.keys(banen).forEach(function (k) { spelers += banen[k].spelers.filter(heeft).length; });
+      return { ploeg: ploegenLijst().filter(function (p) { return p.ok; })[0], M: spelersLijst("M")[0], V: spelersLijst("V")[0], hoogste: hoogste, spelers: spelers, eind: fase().eind };
+    });
+  }
+  function ereRij(titel, naam, detail, punten) {
+    return el("div", { class: "ere-rij" }, [
+      el("span", { class: "ere-titel", text: titel }),
+      el("span", { class: "ere-wie" }, [el("b", { text: naam || "–" }), detail ? el("span", { text: detail }) : null]),
+      el("span", { class: "ere-pt num", text: punten == null ? "" : String(punten) })
+    ]);
+  }
+  function tekenErelijst() {
+    var doos = document.getElementById("erelijst");
+    var jaren = edities.slice().sort(function (a, b) { return b - a; });
+    Promise.all(jaren.map(laadEditie)).then(function (lijsten) {
+      doos.innerHTML = "";
+      var raster = el("div", { class: "ere-raster" });
+      jaren.forEach(function (j, i) {
+        var w = winnaarsVan(lijsten[i]);
+        if (!w.spelers) return;
+        raster.appendChild(el("article", { class: "ere-kaart" + (j === editie ? " huidig" : "") }, [
+          el("div", { class: "ere-kop" }, [el("h3", { text: String(j) }), el("span", { class: "klein", text: w.spelers + " spelers" + (j === editie && !w.eind ? " · nog bezig" : "") })]),
+          ereRij("Guy Jooris Trofee", w.ploeg && w.ploeg.naam, w.ploeg && w.ploeg.spelers.join(", "), w.ploeg && w.ploeg.tot),
+          ereRij("Beste speler", w.M && w.M.naam, w.M && w.M.ploeg, w.M && w.M.tot),
+          ereRij("Beste speelster", w.V && w.V.naam, w.V && w.V.ploeg, w.V && w.V.tot),
+          ereRij("Hoogste spel", w.hoogste && w.hoogste.naam, null, w.hoogste && w.hoogste.score)
+        ]));
+      });
+      if (!raster.children.length) doos.appendChild(el("p", { class: "klein", text: "Nog geen uitslagen. Na de eerste bowlingavond verschijnen hier de winnaars." }));
+      else doos.appendChild(raster);
+    });
+  }
+
   /* ---------- routes ---------- */
-  function tekenAlles() { tekenBanen(); if (!document.getElementById("v-uitslag").hidden) tekenUitslag(); }
+  function zetTitels() {
+    document.getElementById("titel").textContent = "Bowlingcompetitie " + editie;
+    document.getElementById("regels-titel").textContent = "Spelregels editie " + editie;
+    document.title = "Bowling AZT " + editie;
+  }
+  function tekenAlles() {
+    tekenBanen(); tekenEditieKnop();
+    if (!document.getElementById("v-uitslag").hidden) tekenUitslag();
+    if (!document.getElementById("v-erelijst").hidden) tekenErelijst();
+  }
   function route() {
     var h = location.hash.slice(1), m = alleenLezen ? null : /^baan-(\d+)$/.exec(h);
-    var view = h === "spelregels" ? "regels" : (h === "uitslag" || alleenLezen) ? "uitslag" : "invoer";
-    ["invoer", "uitslag", "regels"].forEach(function (v) {
+    var view = h === "spelregels" ? "regels" : h === "erelijst" ? "erelijst" : (h === "uitslag" || alleenLezen) ? "uitslag" : "invoer";
+    ["invoer", "uitslag", "erelijst", "regels"].forEach(function (v) {
       document.getElementById("v-" + v).hidden = v !== view;
       document.getElementById("tab-" + v).setAttribute("aria-current", v === view ? "page" : "false");
     });
@@ -906,6 +1049,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     tekenAlles();
   }
   window.addEventListener("hashchange", route);
+  zetTitels();
   route();
   startDb();
 })();
