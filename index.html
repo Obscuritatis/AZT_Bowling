@@ -346,12 +346,11 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
 
 <div class="overlay midden" id="login" hidden>
   <form class="loginkaart" id="l-form" novalidate>
-    <h2 style="font-size:1.3rem">Aanmelden als beheerder</h2>
-    <p class="klein" style="margin:0">Alleen nodig om scores in te vullen. De uitslag is voor iedereen zichtbaar zonder aanmelden.</p>
-    <div class="veld"><label for="l-mail">E-mail</label><input type="text" id="l-mail" autocomplete="username" inputmode="email"></div>
-    <div class="veld"><label for="l-pw">Wachtwoord</label><input type="password" id="l-pw" autocomplete="current-password"></div>
+    <h2 style="font-size:1.3rem">Beheerder</h2>
+    <p class="klein" style="margin:0">Alleen nodig om scores in te vullen. Plak je GitHub-sleutel (token). Die blijft enkel in deze browser bewaard. Kijkers hebben niets nodig.</p>
+    <div class="veld"><label for="l-pw">GitHub-sleutel</label><input type="password" id="l-pw" autocomplete="off" placeholder="github_pat_…"></div>
     <p class="fouttekst" id="l-fout" role="alert"></p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" class="knop knop-rood">Aanmelden</button><button type="button" class="knop knop-rand" id="l-annuleer">Annuleren</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" class="knop knop-rood">Bewaar sleutel</button><button type="button" class="knop knop-rand" id="l-annuleer">Annuleren</button></div>
   </form>
 </div>
 
@@ -359,8 +358,6 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
   <div class="paneel" role="dialog" aria-modal="true" aria-labelledby="paneel-titel" id="paneel"></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script>
 <script>
 (function () {
   "use strict";
@@ -404,7 +401,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
   function bewaar(nr) {
     lokaalBewaren();
     gewijzigd[nr] = true;
-    if (!db) { meldBewaard(nr, "Bewaard op dit toestel"); return; }
+    if (!db) { if (!alleenLezen) zetOngepubliceerd(true); meldBewaard(nr, "Bewaard op dit toestel. Klik op Publiceer uitslag zodat iedereen het ziet."); return; }
     clearTimeout(wachtrij[nr]);
     meldBewaard(nr, "Bewaren…");
     wachtrij[nr] = setTimeout(function () { schrijf(nr); }, 500);
@@ -422,73 +419,123 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
   lokaalLaden();
   zetOpslag("Bewaard op dit toestel", true);
 
-  /* ---------- Supabase: iedereen leest, enkel de beheerder schrijft ---------- */
-  var alleenLezen = false, geenToegang = false, sb = null;
+  /* ---------- GitHub: iedereen leest scores.json, de beheerder publiceert ---------- */
+  // Iedereen leest scores.json van deze site, zonder aanmelden.
+  // De beheerder vult in op zijn eigen toestel en publiceert met een GitHub-sleutel
+  // die enkel in zijn eigen browser bewaard wordt.
+  var GH = { owner: "Obscuritatis", repo: "AZT_Bowling", pad: "scores.json", tak: "main" };
+  var SLEUTEL_KEY = "azt-bowling-sleutel", ONGEPUB_KEY = "azt-bowling-ongepubliceerd";
+  var alleenLezen = false, geenToegang = false, ongepubliceerd = false, publiceertNu = false, laatstGepubliceerd = "";
+  function sleutel() { try { return localStorage.getItem(SLEUTEL_KEY) || ""; } catch (e) { return ""; } }
+  function zetSleutel(s) { try { if (s) localStorage.setItem(SLEUTEL_KEY, s); else localStorage.removeItem(SLEUTEL_KEY); } catch (e) {} }
+  function uur(iso) { var d = new Date(iso); return isNaN(d) ? "" : String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+
   function zetAlleenLezen(aan) {
     alleenLezen = aan;
     document.body.classList.toggle("alleen-lezen", aan);
     if (aan) { if (open != null) sluitPaneel(); if (location.hash !== "#uitslag" && location.hash !== "#spelregels") location.hash = "uitslag"; else route(); }
     else route();
     var k = document.getElementById("b-login");
-    if (k) { k.hidden = false; k.textContent = aan ? "Aanmelden" : "Afmelden"; }
+    k.hidden = false; k.textContent = aan ? "Beheerder" : "Afmelden";
+    tekenPublicatie();
   }
-  function pasToe(rijen) {
-    (rijen || []).forEach(function (x) {
-      var nr = x && +x.nr;
-      if (!nr || nr < 1 || nr > AANTAL_BANEN) return;
-      if (gewijzigd[nr] || bezig[nr]) return; // eigen wijziging onderweg
-      banen[nr] = normaliseer(nr, x);
-    });
-    lokaalBewaren();
-    if (open && !gewijzigd[open] && !document.getElementById("paneel").contains(document.activeElement)) tekenPaneel();
-    tekenAlles();
+  function zetOngepubliceerd(aan) {
+    ongepubliceerd = aan;
+    try { if (aan) localStorage.setItem(ONGEPUB_KEY, "1"); else localStorage.removeItem(ONGEPUB_KEY); } catch (e) {}
+    tekenPublicatie();
   }
-  function haalAlles() {
-    return sb.from("bowling_banen").select("*").then(function (r) {
-      if (r.error) { zetOpslag("Geen verbinding met de scores", true); return; }
-      zetOpslag("Live", false);
-      pasToe(r.data);
-    });
-  }
-  function startDb() {
-    var cfg = window.AZT_SUPABASE;
-    if (!cfg || !window.supabase || !cfg.url || cfg.url === "VUL_IN") { zetOpslag("Testmodus: bewaard op dit toestel", true); return; }
-    sb = window.supabase.createClient(cfg.url, cfg.anonKey);
-    // Zelfde vorm als de rest van de app verwacht: db.doc("banen/b01").set({...})
-    db = { doc: function (pad) {
-      return { set: function (d) {
-        return sb.from("bowling_banen").upsert({ nr: d.nr, afdeling: d.afdeling, spelers: d.spelers, bijgewerkt: d.bijgewerkt })
-          .then(function (r) { if (r.error) throw { code: r.error.code || "geweigerd" }; });
-      } };
-    } };
-    zetAlleenLezen(true);
-    sb.auth.getSession().then(function (r) { zetAlleenLezen(!(r.data && r.data.session)); });
-    sb.auth.onAuthStateChange(function (_e, sessie) { zetAlleenLezen(!sessie); });
-    haalAlles();
-    sb.channel("bowling-banen-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "bowling_banen" }, function (p) { if (p.new && p.new.nr) pasToe([p.new]); })
-      .subscribe(function (status) { if (status === "SUBSCRIBED") haalAlles(); });
-    // Na slaapstand of verloren verbinding: alles opnieuw ophalen.
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) haalAlles(); });
-    setInterval(haalAlles, 60000);
+  function tekenPublicatie() {
+    var doos = document.getElementById("balk-rechts"); doos.innerHTML = "";
+    if (alleenLezen) { zetOpslag(laatstGepubliceerd ? "Bijgewerkt om " + uur(laatstGepubliceerd) : "Live", false); return; }
+    zetOpslag(ongepubliceerd ? "Nog niet gepubliceerd" : "Alles gepubliceerd", ongepubliceerd);
+    doos.appendChild(el("button", { type: "button", class: "knop knop-rood", id: "b-publiceer", disabled: publiceertNu || !ongepubliceerd,
+      text: publiceertNu ? "Publiceren…" : "Publiceer uitslag", onclick: publiceer }));
   }
 
-  /* ---------- aanmelden ---------- */
+  // Gepubliceerde scores ophalen (met ?t= zodat de browser geen oude versie toont).
+  function haalGepubliceerd(forceer) {
+    return fetch(GH.pad + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.banen) return;
+        laatstGepubliceerd = d.bijgewerkt || "";
+        if (!alleenLezen && ongepubliceerd && !forceer) { tekenPublicatie(); return; } // eigen wijzigingen niet overschrijven
+        for (var nr = 1; nr <= AANTAL_BANEN; nr++) banen[nr] = normaliseer(nr, d.banen[nr]);
+        lokaalBewaren();
+        if (open && !document.getElementById("paneel").contains(document.activeElement)) tekenPaneel();
+        tekenAlles(); tekenPublicatie();
+      })
+      .catch(function () {});
+  }
+
+  function api(methode, body) {
+    return fetch("https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/" + GH.pad + (methode === "GET" ? "?ref=" + GH.tak + "&t=" + Date.now() : ""), {
+      method: methode, cache: "no-store",
+      headers: { Authorization: "Bearer " + sleutel(), Accept: "application/vnd.github+json" },
+      body: body ? JSON.stringify(body) : undefined
+    });
+  }
+  function publiceer(poging) {
+    if (publiceertNu) return;
+    publiceertNu = true; tekenPublicatie();
+    var nu = new Date().toISOString();
+    var inhoud = JSON.stringify({ bijgewerkt: nu, banen: banen });
+    var b64 = btoa(unescape(encodeURIComponent(inhoud)));
+    api("GET").then(function (r) {
+      if (r.status === 404) return null;
+      if (!r.ok) throw r.status;
+      return r.json();
+    }).then(function (f) {
+      return api("PUT", { message: "Scores bijgewerkt " + uur(nu), content: b64, branch: GH.tak, sha: f ? f.sha : undefined });
+    }).then(function (r) {
+      if (!r.ok) throw r.status;
+      publiceertNu = false; laatstGepubliceerd = nu; zetOngepubliceerd(false);
+      meldBewaard(open, "Gepubliceerd. Binnen ongeveer een minuut ziet iedereen de nieuwe stand.");
+    }).catch(function (code) {
+      publiceertNu = false;
+      if (code === 409 && poging !== 2) { publiceer(2); return; }
+      tekenPublicatie();
+      var t = code === 401 || code === 403 ? "Publiceren lukt niet: je GitHub-sleutel is ongeldig of verlopen. Meld je af en opnieuw aan met een nieuwe sleutel."
+        : "Publiceren lukt niet (" + (code || "geen verbinding") + "). Je scores staan veilig op dit toestel, probeer zo opnieuw.";
+      toonFout(t);
+    });
+  }
+  function toonFout(t) {
+    var doos = document.getElementById("balk-rechts");
+    doos.appendChild(el("p", { class: "fouttekst", style: "margin:6px 0 0;max-width:46ch", text: t }));
+  }
+
+  function startDb() {
+    try { ongepubliceerd = localStorage.getItem(ONGEPUB_KEY) === "1"; } catch (e) {}
+    zetAlleenLezen(!sleutel());
+    haalGepubliceerd();
+    // Kijkers krijgen nieuwe scores vanzelf, ook zonder te vernieuwen.
+    setInterval(function () { if (!document.hidden) haalGepubliceerd(); }, 30000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) haalGepubliceerd(); });
+  }
+
+  /* ---------- beheerder aanmelden met GitHub-sleutel ---------- */
   var login = document.getElementById("login");
   document.getElementById("b-login").addEventListener("click", function () {
-    if (!sb) return;
-    if (!alleenLezen) { sb.auth.signOut(); return; }
-    login.hidden = false; document.getElementById("l-mail").focus();
+    if (!alleenLezen) {
+      if (ongepubliceerd && !this.dataset.zeker) { this.dataset.zeker = "1"; this.textContent = "Niet gepubliceerd! Toch afmelden?"; return; }
+      delete this.dataset.zeker; zetSleutel(""); zetOngepubliceerd(false); zetAlleenLezen(true); haalGepubliceerd(true); return;
+    }
+    login.hidden = false; document.getElementById("l-pw").focus();
   });
   document.getElementById("l-annuleer").addEventListener("click", function () { login.hidden = true; });
   document.getElementById("l-form").addEventListener("submit", function (e) {
     e.preventDefault();
-    var fout = document.getElementById("l-fout"); fout.textContent = "";
-    sb.auth.signInWithPassword({ email: document.getElementById("l-mail").value.trim(), password: document.getElementById("l-pw").value })
-      .then(function (r) {
-        if (r.error) { fout.textContent = "Aanmelden lukt niet. Kijk je e-mailadres en wachtwoord na."; return; }
-        login.hidden = true; document.getElementById("l-pw").value = ""; location.hash = "invoer";
-      });
+    var fout = document.getElementById("l-fout"); fout.textContent = "Controleren…";
+    var s = document.getElementById("l-pw").value.trim();
+    fetch("https://api.github.com/repos/" + GH.owner + "/" + GH.repo, { headers: { Authorization: "Bearer " + s, Accept: "application/vnd.github+json" }, cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (repo) {
+        if (!repo || !repo.permissions || !repo.permissions.push) { fout.textContent = "Deze sleutel werkt niet of mag niet schrijven in AZT_Bowling. Kijk de stappen in de handleiding na."; return; }
+        zetSleutel(s); fout.textContent = ""; login.hidden = true; document.getElementById("l-pw").value = "";
+        zetAlleenLezen(false); haalGepubliceerd(); location.hash = "invoer";
+      })
+      .catch(function () { fout.textContent = "Geen verbinding met GitHub. Probeer opnieuw."; });
   });
   /* ---------- helpers ---------- */
   function el(tag, attrs, kids) {
@@ -678,6 +725,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
       ])]),
       el("div", { id: "samenvatting" }),
       el("p", { class: "bewaard", id: "bewaard", "aria-live": "polite" }),
+      el("button", { type: "button", class: "knop knop-rood", style: "justify-self:start", text: "Publiceer uitslag", onclick: function () { publiceer(); } }),
       el("p", { class: "klein", style: "margin:0", text: "Duid na spel 1 de 4 spelers aan die meedoen voor de trofee. Hun totaal over beide spellen telt voor de ploeg. Iedereen met M of V dingt mee naar beste speler of speelster." })
     ]));
     b.spelers.forEach(function (_, i) { werkRijBij(nr, i); });
