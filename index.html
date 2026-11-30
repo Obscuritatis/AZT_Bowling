@@ -806,7 +806,17 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
       ])]),
       el("div", { id: "samenvatting" }),
       el("p", { class: "bewaard", id: "bewaard", "aria-live": "polite" }),
-      el("button", { type: "button", class: "knop knop-rood", style: "justify-self:start", text: "Publiceer uitslag", onclick: function () { publiceer(); } }),
+      el("div", { style: "display:flex;flex-wrap:wrap;gap:10px" }, [
+        el("button", { type: "button", class: "knop knop-rood", text: "Publiceer uitslag", onclick: function () { publiceer(); } }),
+        (function () {
+          var k = el("button", { type: "button", class: "knop knop-rand", text: "Baan leegmaken" });
+          k.addEventListener("click", function () {
+            if (!k.dataset.zeker) { k.dataset.zeker = "1"; k.textContent = "Klik nogmaals: alle namen en scores van baan " + nr + " wissen"; setTimeout(function () { if (k.isConnected && k.dataset.zeker) { delete k.dataset.zeker; k.textContent = "Baan leegmaken"; } }, 5000); return; }
+            banen[nr] = legeBaan(nr); bewaar(nr); tekenPaneel(); tekenBanen();
+          });
+          return k;
+        })()
+      ]),
       el("p", { class: "klein", style: "margin:0", text: "Duid na spel 1 de 4 spelers aan die meedoen voor de trofee. Hun totaal over beide spellen telt voor de ploeg. Iedereen met M of V dingt mee naar beste speler of speelster." })
     ]));
     b.spelers.forEach(function (_, i) { werkRijBij(nr, i); });
