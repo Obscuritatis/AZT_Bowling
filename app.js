@@ -579,8 +579,35 @@
   }
   // Rekent op een andere editie door tijdelijk de banen te wisselen.
   function metBanen(andere, fn) { var echt = banen; banen = andere; try { return fn(); } finally { banen = echt; } }
+  /* Startpagina: zolang de huidige editie nog geen scores heeft, tellen we af en tonen we de vorige editie. */
+  var autoVorige = true, aftelZichtbaar = false;
+  function vorigeEditie() { var v = edities.filter(function (j) { return j < editie; }); return v.length ? Math.max.apply(null, v) : 0; }
   function tekenUitslag() {
+    aftelZichtbaar = fase().actief === 0;
+    if (bekeken && bekeken.auto && !aftelZichtbaar) bekeken = null; // de avond is begonnen: live uitslag tonen
+    if (!bekeken && autoVorige && aftelZichtbaar) {
+      var v = vorigeEditie();
+      if (v) laadEditie(v).then(function (b) {
+        if (bekeken || !autoVorige || fase().actief !== 0) return;
+        bekeken = { jaar: v, banen: b, auto: true }; tekenUitslag();
+      });
+    }
     if (bekeken) metBanen(bekeken.banen, tekenUitslagIntern); else tekenUitslagIntern();
+  }
+  function aftelKaart() {
+    var iso = datums[editie], d = iso ? new Date(iso + "T00:00:00") : null, nu = new Date(); nu.setHours(0, 0, 0, 0);
+    var n = d && !isNaN(d) ? Math.round((d - nu) / 864e5) : null;
+    var datum = d && !isNaN(d) ? d.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Bowlingcompetitie " + editie;
+    var tel = [];
+    if (n != null && n > 0) tel.push(el("div", null, [el("b", { text: String(n) }), el("span", { text: n === 1 ? "dag" : "dagen" })]));
+    tel.push(el("div", null, [el("b", { text: String(AANTAL_BANEN) }), el("span", { text: "banen" })]));
+    tel.push(el("div", null, [el("b", { text: String(edities.length) }), el("span", { text: "edities" })]));
+    return el("div", { class: "aftel" }, [
+      el("span", { class: "t", text: n === 0 ? "Vandaag" : "Volgende editie" }),
+      el("h2", { text: datum.charAt(0).toUpperCase() + datum.slice(1) }),
+      el("div", { class: "tel" }, tel),
+      el("p", { text: "De scores verschijnen hier live tijdens de bowlingavond." })
+    ]);
   }
   function laadEditie(jaar) {
     if (jaar === editie) return Promise.resolve(banen);
@@ -599,7 +626,7 @@
     });
     s.addEventListener("change", function () {
       var j = +s.value;
-      if (j === editie) { bekeken = null; tekenUitslag(); return; }
+      if (j === editie) { bekeken = null; autoVorige = false; tekenUitslag(); return; }
       laadEditie(j).then(function (b) { bekeken = { jaar: j, banen: b }; tekenUitslag(); });
     });
     return s;
@@ -613,7 +640,8 @@
       return;
     }
     var ouder = bekeken && bekeken.jaar !== editie;
-    var label = ouder ? "Eindstand " + bekeken.jaar : f.actief === 0 ? "Nog geen scores" : f.eind ? "Eindstand" : f.s2 > 0 ? "Spel 2 bezig" : f.s1 < f.actief ? "Spel 1 bezig" : "Tussenstand na spel 1";
+    if (aftelZichtbaar) doos.appendChild(aftelKaart());
+    var label = ouder ? (bekeken.auto ? "Vorige editie: eindstand " : "Eindstand ") + bekeken.jaar : f.actief === 0 ? "Nog geen scores" : f.eind ? "Eindstand" : f.s2 > 0 ? "Spel 2 bezig" : f.s1 < f.actief ? "Spel 1 bezig" : "Tussenstand na spel 1";
     doos.appendChild(el("div", { class: "balk" }, [
       el("div", { class: "fase" }, [
         el("span", { class: "lint", text: label }),
