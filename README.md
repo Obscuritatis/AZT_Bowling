@@ -4,26 +4,26 @@ Iedereen ziet de uitslag en de spelregels live, zonder aan te melden.
 Alleen jij meldt je aan (e-mail en wachtwoord) om scores in te vullen.
 Alles is gratis. Reken op ongeveer 15 minuten.
 
-## 1. Supabase-project aanmaken (scores bewaren)
+## 1. Supabase koppelen (scores bewaren)
 
-1. Ga naar https://supabase.com, klik op **Start your project** en meld je aan (bv. met GitHub).
-2. Klik op **New project**. Naam bv. `azt-bowling`, kies een databasewachtwoord (bewaar het)
-   en regio **West EU (Ireland)** of **Central EU (Frankfurt)**. Klik op **Create new project**.
-3. Links: **SQL Editor**. Open `supabase.sql` uit deze repository, vervang beide keren
-   `JOUW_EMAIL_HIER` door jouw e-mailadres, plak alles in de editor en klik op **Run**.
-4. Links: **Authentication > Users > Add user > Create new user**: hetzelfde e-mailadres
-   en een wachtwoord naar keuze. Vink **Auto Confirm User** aan. Dat is je beheerdersaccount.
-5. **Authentication > Sign In / Providers**: zet **Allow new users to sign up** uit,
-   zodat niemand anders een account kan maken.
-6. **Authentication > URL Configuration**: zet **Site URL** op
-   `https://obscuritatis.github.io/AZT_Bowling/`.
-7. **Project Settings > API** (of **Data API**): neem de **Project URL** en de **anon public** key
-   over in `config.js`. Of stuur ze naar Claude. Die twee zijn niet geheim: de regels uit stap 3
+Je kunt een bestaand Supabase-project gebruiken. De app maakt er één eigen tabel bij,
+`bowling_banen`, en raakt de rest van dat project niet aan.
+
+1. Open je Supabase-project en ga links naar **SQL Editor**.
+2. Open `supabase.sql` uit deze repository, vervang beide keren `JOUW_EMAIL_HIER` door het
+   e-mailadres waarmee jij je wilt aanmelden, plak alles in de editor en klik op **Run**.
+3. Heb je in dat project nog geen gebruiker met dat e-mailadres? Ga naar
+   **Authentication > Users > Add user > Create new user**, vul het e-mailadres en een wachtwoord
+   in en vink **Auto Confirm User** aan. Bestaat die gebruiker al, dan gebruik je gewoon dat wachtwoord.
+4. **Project Settings > API** (of **Data API**): neem de **Project URL** en de **anon public** key
+   over in `config.js`. Of stuur ze naar Claude. Die twee zijn niet geheim: de regels uit stap 2
    beschermen de scores. Deel nooit de **service_role** key.
 
-**Let op:** een gratis Supabase-project wordt gepauzeerd na een week zonder gebruik.
-Open een paar dagen voor de bowlingavond het Supabase-dashboard en klik zo nodig op
-**Restore project**. Je gegevens blijven bewaard.
+Alleen het e-mailadres uit stap 2 kan scores invullen. Andere gebruikers van je project
+kunnen de scores lezen, maar niet aanpassen.
+
+Gebruik je een gratis project dat een week niet gebruikt wordt, dan pauzeert Supabase het.
+Kijk dan een paar dagen voor de avond even in het dashboard en klik zo nodig op **Restore project**.
 
 ## 2. App online (GitHub Pages)
 

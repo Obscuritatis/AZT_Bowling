@@ -444,7 +444,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     tekenAlles();
   }
   function haalAlles() {
-    return sb.from("banen").select("*").then(function (r) {
+    return sb.from("bowling_banen").select("*").then(function (r) {
       if (r.error) { zetOpslag("Geen verbinding met de scores", true); return; }
       zetOpslag("Live", false);
       pasToe(r.data);
@@ -457,7 +457,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     // Zelfde vorm als de rest van de app verwacht: db.doc("banen/b01").set({...})
     db = { doc: function (pad) {
       return { set: function (d) {
-        return sb.from("banen").upsert({ nr: d.nr, afdeling: d.afdeling, spelers: d.spelers, bijgewerkt: d.bijgewerkt })
+        return sb.from("bowling_banen").upsert({ nr: d.nr, afdeling: d.afdeling, spelers: d.spelers, bijgewerkt: d.bijgewerkt })
           .then(function (r) { if (r.error) throw { code: r.error.code || "geweigerd" }; });
       } };
     } };
@@ -465,8 +465,8 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     sb.auth.getSession().then(function (r) { zetAlleenLezen(!(r.data && r.data.session)); });
     sb.auth.onAuthStateChange(function (_e, sessie) { zetAlleenLezen(!sessie); });
     haalAlles();
-    sb.channel("banen-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "banen" }, function (p) { if (p.new && p.new.nr) pasToe([p.new]); })
+    sb.channel("bowling-banen-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "bowling_banen" }, function (p) { if (p.new && p.new.nr) pasToe([p.new]); })
       .subscribe(function (status) { if (status === "SUBSCRIBED") haalAlles(); });
     // Na slaapstand of verloren verbinding: alles opnieuw ophalen.
     document.addEventListener("visibilitychange", function () { if (!document.hidden) haalAlles(); });
