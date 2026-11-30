@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#BE1622">
 <link rel="icon" href="assets/logo-voorelkaar-rood.png">
-<link rel="apple-touch-icon" href="assets/logo-voorelkaar-rood.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bowling AZT">
 <title>Bowling AZT 2026</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -230,7 +233,7 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
         <img src="assets/logo-alexianen.png" alt="Alexianen Zorggroep Tienen">
         <img class="ve" src="assets/logo-voorelkaar.png" alt="Voor elkaar">
       </div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="opslag lokaal" id="opslag">Verbinden…</span><button type="button" class="knop knop-wit-klein" id="b-login" hidden>Aanmelden</button></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="opslag lokaal" id="opslag">Verbinden…</span><button type="button" class="knop knop-wit-klein" id="b-install" hidden>Installeer als app</button><button type="button" class="knop knop-wit-klein" id="b-login" hidden>Aanmelden</button></div>
     </div>
     <h1>Bowlingcompetitie 2026</h1>
     <p>Guy Jooris Trofee en de beste speler en speelster van de avond. Neem per baan het wedstrijdblad over na spel 1 en na spel 2.</p>
@@ -352,6 +355,18 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     <p class="fouttekst" id="l-fout" role="alert"></p>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" class="knop knop-rood">Bewaar sleutel</button><button type="button" class="knop knop-rand" id="l-annuleer">Annuleren</button></div>
   </form>
+</div>
+
+<div class="overlay midden" id="ios-hint" hidden>
+  <div class="loginkaart" role="dialog" aria-modal="true" aria-labelledby="ios-titel">
+    <h2 id="ios-titel" style="font-size:1.3rem">Installeer als app</h2>
+    <ol style="margin:0;padding-left:20px;display:grid;gap:8px">
+      <li>Tik onderaan in Safari op <b>Deel</b> (het vierkantje met het pijltje omhoog).</li>
+      <li>Scrol naar beneden en kies <b>Zet op beginscherm</b>.</li>
+      <li>Tik op <b>Voeg toe</b>. De app staat nu tussen je andere apps.</li>
+    </ol>
+    <button type="button" class="knop knop-rood" id="ios-ok" style="justify-self:start">Begrepen</button>
+  </div>
 </div>
 
 <div class="overlay" id="overlay" hidden>
@@ -896,5 +911,25 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
 })();
 </script>
 
+<script>
+/* Installeer als app */
+(function () {
+  "use strict";
+  var knop = document.getElementById("b-install"), hint = document.getElementById("ios-hint"), uitgesteld = null;
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+  var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  if (standalone) return;
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (ios) knop.hidden = false;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); uitgesteld = e; knop.hidden = false; });
+  window.addEventListener("appinstalled", function () { knop.hidden = true; });
+  knop.addEventListener("click", function () {
+    if (uitgesteld) { uitgesteld.prompt(); uitgesteld.userChoice.then(function () { uitgesteld = null; knop.hidden = true; }); }
+    else hint.hidden = false;
+  });
+  document.getElementById("ios-ok").addEventListener("click", function () { hint.hidden = true; });
+  hint.addEventListener("click", function (e) { if (e.target === hint) hint.hidden = true; });
+})();
+</script>
 </body>
 </html>

@@ -28,7 +28,10 @@ staat alleen op dat toestel.
 ## 2. Gebruiken
 
 - De app staat op **https://obscuritatis.github.io/AZT_Bowling/** (GitHub Pages, tak `main`).
-- Deel de link of de QR-code. Op een smartphone: link openen en **Zet op beginscherm**.
+- Deel de link of de QR-code. Bovenaan staat de knop **Installeer als app** (Android en Chrome
+  installeren meteen, op een iPhone toont de knop de stappen via Safari > Deel > Zet op beginscherm).
+- Op een iPhone heeft de geïnstalleerde app een eigen geheugen: wil je daar invullen, plak je
+  GitHub-sleutel dan ook in de geïnstalleerde app.
 - Jij klikt rechtsboven op **Beheerder** (eenmalig, zie hierboven). Daarna zie je **Invoer per baan**.
 - Na elk ingevuld wedstrijdblad klik je op **Publiceer uitslag**.
 

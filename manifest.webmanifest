@@ -1,0 +1,16 @@
+{
+  "name": "Bowling AZT 2026",
+  "short_name": "Bowling AZT",
+  "description": "Live uitslag van de bowlingcompetitie: Guy Jooris Trofee en beste speler en speelster.",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#BE1622",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
