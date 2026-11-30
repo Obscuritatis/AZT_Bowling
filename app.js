@@ -230,6 +230,13 @@
   function svg(html) { var s = document.createElement("span"); s.innerHTML = html; return s.firstChild; }
   var KEGEL = '<svg class="kegel" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M20 2c3 0 4.5 2.6 4.5 5.4 0 2.2-1 3.6-1.7 5 2.7 2.7 5.7 7 5.7 12.6 0 6-2.8 10.6-4.6 13H16.1c-1.8-2.4-4.6-7-4.6-13 0-5.6 3-9.9 5.7-12.6-.7-1.4-1.7-2.8-1.7-5C15.5 4.6 17 2 20 2z"/></svg>';
   function heeft(s) { return s.naam.trim() !== ""; }
+  // Kijkers zien een verkorte naam (voornaam + eerste letter), de beheerder de volledige naam.
+  function toonNaam(n) {
+    n = (n || "").trim();
+    if (!alleenLezen) return n;
+    var d = n.split(/\s+/);
+    return d.length < 2 ? n : d[0] + " " + d[1].charAt(0).toUpperCase() + ".";
+  }
   function totaal(s) { return (s.s1 || 0) + (s.s2 || 0); }
   function hoogste(s) { return Math.max(s.s1 || 0, s.s2 || 0); }
   function ploegNaam(b) { return b.afdeling.trim() || "Baan " + b.nr; }
@@ -255,7 +262,7 @@
       var b = banen[k];
       b.spelers.forEach(function (s) {
         if (!heeft(s) || s.mv !== mv || s.s1 == null) return;
-        out.push({ naam: s.naam.trim(), baan: b.nr, ploeg: ploegNaam(b), s1: s.s1 || 0, s2: s.s2, tot: totaal(s), hoog: hoogste(s), compleet: s.s2 != null });
+        out.push({ naam: toonNaam(s.naam), baan: b.nr, ploeg: ploegNaam(b), s1: s.s1 || 0, s2: s.s2, tot: totaal(s), hoog: hoogste(s), compleet: s.s2 != null });
       });
     });
     out.sort(vergelijkSpeler);
@@ -270,7 +277,7 @@
       var t1 = 0, t2 = 0, compleet = st.bekerOk;
       st.beker.forEach(function (s) { t1 += s.s1 || 0; t2 += s.s2 || 0; if (s.s1 == null || s.s2 == null) compleet = false; });
       out.push({ naam: ploegNaam(b), baan: b.nr, s1: t1, s2: t2, tot: t1 + t2, aantal: st.beker.length, ok: st.bekerOk, compleet: compleet,
-        spelers: st.beker.map(function (s) { return s.naam.trim(); }) });
+        spelers: st.beker.map(function (s) { return toonNaam(s.naam); }) });
     });
     out.sort(function (a, b) { return (b.ok - a.ok) || b.tot - a.tot || b.s1 - a.s1; });
     markeerGelijk(out, function (a, b) { return a.ok && b.ok && a.tot === b.tot && a.s1 === b.s1; });
@@ -520,7 +527,7 @@
     var rij = function (s) {
       var tot = (s.s1 || 0) + (s.s2 || 0);
       return el("tr", { class: s.beker ? "trofee" : null }, [
-        el("td", null, [el("b", { text: s.naam.trim() }), el("small", { text: s.mv === "M" ? "Man" : s.mv === "V" ? "Vrouw" : "" })]),
+        el("td", null, [el("b", { text: toonNaam(s.naam) }), el("small", { text: s.mv === "M" ? "Man" : s.mv === "V" ? "Vrouw" : "" })]),
         el("td", { text: s.s1 == null ? "–" : String(s.s1) }),
         el("td", { text: s.s2 == null ? "–" : String(s.s2) }),
         el("td", { class: "tot", text: s.s1 == null && s.s2 == null ? "–" : String(tot) })
@@ -680,7 +687,7 @@
   function winnaarsVan(b) {
     return metBanen(b, function () {
       var hoogste = null;
-      Object.keys(banen).forEach(function (k) { banen[k].spelers.forEach(function (s) { if (!heeft(s)) return; var h = hoogste_(s); if (h && (!hoogste || h > hoogste.score)) hoogste = { naam: s.naam.trim(), score: h }; }); });
+      Object.keys(banen).forEach(function (k) { banen[k].spelers.forEach(function (s) { if (!heeft(s)) return; var h = hoogste_(s); if (h && (!hoogste || h > hoogste.score)) hoogste = { naam: toonNaam(s.naam), score: h }; }); });
       function hoogste_(s) { return Math.max(s.s1 || 0, s.s2 || 0); }
       var spelers = 0; Object.keys(banen).forEach(function (k) { spelers += banen[k].spelers.filter(heeft).length; });
       return { ploeg: ploegenLijst().filter(function (p) { return p.ok; })[0], M: spelersLijst("M")[0], V: spelersLijst("V")[0], hoogste: hoogste, spelers: spelers, eind: fase().eind };
