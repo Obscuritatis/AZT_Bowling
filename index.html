@@ -651,7 +651,7 @@ table.ploegblad{width:100%;border-collapse:collapse;font-variant-numeric:tabular
   function startDb() {
     try { ongepubliceerd = localStorage.getItem(ONGEPUB_KEY) === "1"; } catch (e) {}
     zetAlleenLezen(!sleutel());
-    haalGepubliceerd();
+    haalGepubliceerd().then(herstelStand);
     // Kijkers krijgen nieuwe scores vanzelf, ook zonder te vernieuwen.
     setInterval(function () { if (!document.hidden) haalGepubliceerd(); }, 30000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) haalGepubliceerd(); });
@@ -1208,6 +1208,30 @@ table.ploegblad{width:100%;border-collapse:collapse;font-variant-numeric:tabular
     tekenAlles();
   }
   window.addEventListener("hashchange", route);
+
+  /* Na vernieuwen terug naar dezelfde plek: tabblad (hash), editie, open ploeg en scrollpositie. */
+  var HERSTEL_KEY = "azt-herstel";
+  try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+  function bewaarStand() {
+    try { sessionStorage.setItem(HERSTEL_KEY, JSON.stringify({ hash: location.hash, y: Math.round(window.scrollY), jaar: bekeken ? bekeken.jaar : null, ploeg: ploegOpen })); } catch (e) {}
+  }
+  var bewaarTimer = null;
+  window.addEventListener("scroll", function () { clearTimeout(bewaarTimer); bewaarTimer = setTimeout(bewaarStand, 250); }, { passive: true });
+  window.addEventListener("pagehide", bewaarStand);
+  window.addEventListener("beforeunload", bewaarStand);
+  function herstelStand() {
+    var s = null; try { s = JSON.parse(sessionStorage.getItem(HERSTEL_KEY) || "null"); } catch (e) {}
+    if (!s || s.hash !== location.hash) return;
+    var klaar = s.jaar && s.jaar !== editie && edities.indexOf(s.jaar) >= 0
+      ? laadEditie(s.jaar).then(function (b) { bekeken = { jaar: s.jaar, banen: b }; tekenUitslag(); })
+      : Promise.resolve();
+    klaar.then(function () {
+      requestAnimationFrame(function () {
+        window.scrollTo(0, s.y || 0);
+        if (s.ploeg && !document.getElementById("v-uitslag").hidden) toonPloeg(s.ploeg);
+      });
+    });
+  }
   zetTitels();
   route();
   startDb();
