@@ -45,6 +45,9 @@ button,input,select{font:inherit;color:inherit}
 .logos img.ve{height:46px}
 .kop h1{font-size:clamp(2rem,5.5vw,3.3rem);font-weight:800;letter-spacing:-.01em}
 .kop p{margin:0;max-width:60ch;font-size:1.05rem;opacity:.95}
+.kop p.datum{font-family:var(--font-kop);font-weight:700;font-size:1.15rem;opacity:1;margin-top:-8px}
+.kop p.datum::first-letter{text-transform:uppercase}
+body.alleen-lezen .kop p.datum:not([hidden]){display:block}
 .golf{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:80px;display:block}
 .golf path{fill:var(--wit)}
 .opslag{font-family:var(--font-kop);font-weight:700;font-size:.78rem;background:rgba(255,255,255,.18);border-radius:99px;padding:6px 12px;display:inline-flex;gap:8px;align-items:center}
@@ -251,7 +254,8 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
       </div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="opslag lokaal" id="opslag">Verbinden…</span><button type="button" class="knop knop-wit-klein" id="b-install" hidden>Installeer als app</button><button type="button" class="knop knop-wit-klein" id="b-login" hidden>Aanmelden</button></div>
     </div>
-    <h1 id="titel">Bowlingcompetitie 2026</h1>
+    <h1 id="titel">Bowlingcompetitie 2027</h1>
+    <p class="datum" id="datum" hidden></p>
     <p>Guy Jooris Trofee en de beste speler en speelster van de avond. Neem per baan het wedstrijdblad over na spel 1 en na spel 2.</p>
   </div>
   <svg class="golf" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0,120 L0,96 C320,40 760,0 1440,64 L1440,120 Z"/></svg>
@@ -401,9 +405,9 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
 (function () {
   "use strict";
   var AANTAL_BANEN = 12, SPELERS = 8, BEKER = 4, MAX_SCORE = 300;
-  var START_JAAR = 2026, EDITIE_KEY = "azt-bowling-editie";
+  var START_JAAR = 2027, EDITIE_KEY = "azt-bowling-editie";
   var editie = (function () { try { var j = +localStorage.getItem(EDITIE_KEY); return j >= 2000 ? j : START_JAAR; } catch (e) { return START_JAAR; } })();
-  var edities = [editie], bekeken = null, archief = {};
+  var edities = [editie], bekeken = null, archief = {}, datums = {};
   var LS = "azt-bowling-" + editie;
 
   /* ---------- toestand ---------- */
@@ -509,11 +513,13 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     return haalJson(GH.lijst).then(function (lijst) {
       if (lijst && Array.isArray(lijst.edities)) {
         edities = lijst.edities.map(Number).filter(function (j) { return j >= 2000; });
+        datums = lijst.datums && typeof lijst.datums === "object" ? lijst.datums : {};
         var huidig = +lijst.huidig || Math.max.apply(null, edities);
         // Kijkers volgen altijd de huidige editie; de beheerder ook, tenzij hij zelf een nieuwere startte.
         if (huidig !== editie && (alleenLezen || (huidig > editie && !ongepubliceerd))) wisselEditie(huidig);
       }
       if (edities.indexOf(editie) < 0) edities.push(editie);
+      zetTitels();
       return haalJson(padVan(editie));
     }).then(function (d) {
       if (!d || !d.banen) { tekenAlles(); tekenPublicatie(); return; }
@@ -553,11 +559,13 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
       return haalJson(GH.lijst).then(function (lijst) {
         var e = lijst && Array.isArray(lijst.edities) ? lijst.edities.map(Number) : [];
         var huidig = lijst ? +lijst.huidig : 0;
+        var rest = lijst ? JSON.parse(JSON.stringify(lijst)) : {};
         if (e.indexOf(jaar) >= 0 && huidig >= jaar) return;
         if (e.indexOf(jaar) < 0) e.push(jaar);
         e.sort(function (a, b) { return a - b; });
         edities = e.slice();
-        return schrijfBestand(GH.lijst, { huidig: Math.max(jaar, huidig || 0), edities: e }, "Editie " + jaar + " toegevoegd");
+        rest.huidig = Math.max(jaar, huidig || 0); rest.edities = e;
+        return schrijfBestand(GH.lijst, rest, "Editie " + jaar + " toegevoegd");
       });
     }).then(function () {
       publiceertNu = false; laatstGepubliceerd = nu; zetOngepubliceerd(false);
@@ -1032,6 +1040,10 @@ input[type=password]:focus{border-color:var(--rood);outline:none;box-shadow:0 0 
     document.getElementById("titel").textContent = "Bowlingcompetitie " + editie;
     document.getElementById("regels-titel").textContent = "Spelregels editie " + editie;
     document.title = "Bowling AZT " + editie;
+    var dz = document.getElementById("datum"), iso = datums[editie];
+    var d = iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(iso + "T12:00:00") : null;
+    dz.hidden = !d;
+    if (d) dz.textContent = d.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   }
   function tekenAlles() {
     tekenBanen(); tekenEditieKnop();

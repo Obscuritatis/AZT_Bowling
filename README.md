@@ -45,8 +45,12 @@ staat alleen op dat toestel.
 3. **Vergelijken.** Het tabblad **Erelijst** toont de winnaars van elk jaar. In **Uitslag** kies je
    bovenaan een ouder jaar om de volledige stand van toen te bekijken.
 
-Elke editie staat als eigen bestand in de map `data` (bv. `data/2026.json`), de lijst van edities
+Elke editie staat als eigen bestand in de map `data` (bv. `data/2027.json`), de lijst van edities
 in `data/edities.json`. Een oude editie verbeteren kan door dat bestand op GitHub aan te passen.
+
+**Datum van de avond.** De datum onder de titel staat in `data/edities.json` bij `datums`,
+bv. `"datums": {"2027": "2027-03-03", "2028": "2028-03-01"}`. Pas dat bestand op GitHub aan
+(potloodje > **Commit changes**) zodra de datum van een nieuwe editie vastligt.
 
 ## Oefenen
 
