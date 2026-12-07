@@ -399,6 +399,7 @@
     var afd = el("input", { type: "text", id: "f-afd", autocomplete: "off", placeholder: "Bijvoorbeeld Technische dienst" });
     afd.value = b.afdeling;
     afd.addEventListener("input", function () { b.afdeling = afd.value; bewaar(nr); });
+    afd.addEventListener("change", function () { afd.value = b.afdeling = hoofdletters(afd.value.trim()); bewaar(nr); });
 
     var tbody = el("tbody");
     b.spelers.forEach(function (s, i) {
@@ -753,6 +754,8 @@
     }
     return b;
   }
+
+  function hoofdletters(t) { return t.split(" ").map(function (w) { return /^(en|van|de)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1); }).join(" "); }
 
   /* ---------- erelijst ---------- */
   function winnaarsVan(b) {

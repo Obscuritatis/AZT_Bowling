@@ -1,6 +1,6 @@
 // Eenvoudige service worker: altijd eerst het netwerk, de bewaarde kopie enkel als er geen verbinding is.
 // de scores in data/ worden nooit bewaard, zodat iedereen altijd de nieuwste stand ziet.
-const CACHE = "bowling-azt-v6";
+const CACHE = "bowling-azt-v7";
 const SHELL = ["./", "index.html", "app.js", "manifest.webmanifest", "assets/logo-alexianen.png", "assets/logo-voorelkaar.png", "assets/icon-192.png"];
 
 self.addEventListener("install", (e) => {
