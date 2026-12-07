@@ -267,7 +267,7 @@
     return {
       spelers: sp, beker: beker,
       zonderMV: sp.filter(function (s) { return !s.mv; }).length,
-      spel1: sp.length > 0 && sp.every(function (s) { return s.s1 != null; }),
+      spel1: (beker.length ? beker : sp).length > 0 && (beker.length ? beker : sp).every(function (s) { return s.s1 != null; }),
       spel2: (beker.length ? beker : sp).length > 0 && (beker.length ? beker : sp).every(function (s) { return s.s1 != null && s.s2 != null; }),
       bekerOk: beker.length === BEKER
     };
