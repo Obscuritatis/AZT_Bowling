@@ -313,7 +313,33 @@
   }
 
   /* ---------- invoer: overzicht ---------- */
+  // Oudere edities bekijken in Invoer per baan: alleen lezen, de huidige editie blijft ongewijzigd.
+  var invoerJaar = null, invoerArchief = null;
+  function inArchief(fn) { return invoerArchief ? metBanen(invoerArchief, fn) : fn(); }
+  function tekenInvoerBalk() {
+    var balk = document.getElementById("invoer-balk"); if (!balk) return;
+    balk.innerHTML = "";
+    var oud = invoerArchief != null;
+    var s = el("select", { id: "f-invoer-jaar", "aria-label": "Editie", class: "jaarkeuze" });
+    edities.slice().sort(function (a, b) { return b - a; }).forEach(function (j) {
+      var o = el("option", { value: String(j), text: "Editie " + j + (j === editie ? " (huidige)" : "") });
+      if (j === (oud ? invoerJaar : editie)) o.selected = true; s.appendChild(o);
+    });
+    s.addEventListener("change", function () {
+      var j = +s.value;
+      if (j === editie) { invoerJaar = null; invoerArchief = null; tekenBanen(); return; }
+      laadEditie(j).then(function (b) { invoerJaar = j; invoerArchief = b; tekenBanen(); });
+    });
+    balk.appendChild(el("div", { class: "fase" }, [el("span", { class: "lint", text: oud ? "Alleen bekijken" : "Invoer" }), s]));
+    if (oud) balk.appendChild(el("p", { class: "melding", style: "margin:0", text: "Je bekijkt editie " + invoerJaar + ". Alleen bekijken: wijzigen kan hier niet. Kies editie " + editie + " om verder in te vullen." }));
+    var beheer = document.querySelector("#v-invoer .beheer"); if (beheer) beheer.hidden = oud;
+  }
   function tekenBanen() {
+    if (invoerJaar === editie || edities.indexOf(invoerJaar) < 0) { invoerJaar = null; invoerArchief = null; }
+    tekenInvoerBalk();
+    inArchief(tekenBanenIntern);
+  }
+  function tekenBanenIntern() {
     var doos = document.getElementById("banen"); doos.innerHTML = "";
     Object.keys(banen).map(Number).sort(function (a, b) { return a - b; }).forEach(function (nr) {
       var b = banen[nr], st = baanStatus(b), leeg = !st.spelers.length;
@@ -387,6 +413,13 @@
     if (t) t.textContent = (s.s1 != null || s.s2 != null) ? String(totaal(s)) : "";
   }
   function tekenPaneel() {
+    inArchief(tekenPaneelIntern);
+    if (!invoerArchief) return;
+    Array.prototype.forEach.call(paneel.querySelectorAll(".paneel-body input, .paneel-body .mv button"), function (k) { k.disabled = true; });
+    var acties = paneel.querySelector(".paneel-acties"); if (acties) acties.hidden = true;
+    var soort = paneel.querySelector(".paneel-kop .soort"); if (soort) soort.textContent = "Editie " + invoerJaar + " · alleen bekijken";
+  }
+  function tekenPaneelIntern() {
     var nr = open, b = banen[nr];
     paneel.innerHTML = "";
     var kop = el("div", { class: "paneel-kop" }, [
@@ -440,7 +473,7 @@
       ])]),
       el("div", { id: "samenvatting" }),
       el("p", { class: "bewaard", id: "bewaard", "aria-live": "polite" }),
-      el("div", { style: "display:flex;flex-wrap:wrap;gap:10px" }, [
+      el("div", { class: "paneel-acties", style: "display:flex;flex-wrap:wrap;gap:10px" }, [
         el("button", { type: "button", class: "knop knop-rood", text: "Publiceer uitslag", onclick: function () { publiceer(); } }),
         (function () {
           var k = el("button", { type: "button", class: "knop knop-rand", text: "Baan leegmaken" });

@@ -222,6 +222,10 @@ table.blad{width:100%;border-collapse:collapse;min-width:640px}
 .rec-raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .rec-tegel{display:grid;gap:2px;padding:12px 18px;border-top:1px solid var(--lijn);border-left:1px solid var(--lijn);margin-left:-1px}
 .rec-pt{font-family:var(--font-kop);font-weight:800;font-size:1.6rem;line-height:1.15}
+.invoer-balk{display:grid;gap:10px;margin-bottom:16px}
+.invoer-balk .fase{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.invoer-balk:empty{display:none}
+.paneel-acties[hidden]{display:none!important}
 @media (max-width:400px){.ere-raster{grid-template-columns:1fr}}
 
 
@@ -351,6 +355,7 @@ table.ploegblad{width:100%;border-collapse:collapse;font-variant-numeric:tabular
   </div>
 
   <section id="v-invoer">
+    <div class="invoer-balk" id="invoer-balk"></div>
     <div class="banen" id="banen"></div>
     <section class="beheer" aria-labelledby="beheer-titel">
       <h3 id="beheer-titel" style="font-size:1.05rem">Beheer</h3>
