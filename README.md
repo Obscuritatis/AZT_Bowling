@@ -13,7 +13,7 @@ Wie de app open heeft, krijgt de nieuwe stand vanzelf (de app kijkt elke 30 seco
 Om te mogen publiceren heb je een GitHub-sleutel (token) nodig:
 
 1. Ga naar https://github.com/settings/personal-access-tokens/new
-2. **Token name**: `Bowling AZT`. **Expiration**: kies een datum na de bowlingavond.
+2. **Token name**: `Bowling AZT`. **Resource owner**: kies **pz-wzc**. **Expiration**: kies een datum na de bowlingavond.
 3. **Repository access**: **Only select repositories** en kies **AZT_Bowling**.
 4. **Permissions > Repository permissions > Contents**: zet op **Read and write**.
 5. Klik onderaan op **Generate token** en kopieer de sleutel (begint met `github_pat_`).
@@ -27,7 +27,7 @@ staat alleen op dat toestel.
 
 ## 2. Gebruiken
 
-- De app staat op **https://obscuritatis.github.io/AZT_Bowling/** (GitHub Pages, tak `main`).
+- De app staat op **https://pz-wzc.github.io/AZT_Bowling/** (GitHub Pages, tak `main`).
 - Deel de link of de QR-code. Bovenaan staat de knop **Installeer als app** (Android en Chrome
   installeren meteen, op een iPhone toont de knop de stappen via Safari > Deel > Zet op beginscherm).
 - Op een iPhone heeft de geïnstalleerde app een eigen geheugen: wil je daar invullen, plak je

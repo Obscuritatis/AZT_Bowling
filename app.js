@@ -66,7 +66,11 @@
   // Iedereen leest scores.json van deze site, zonder aanmelden.
   // De beheerder vult in op zijn eigen toestel en publiceert met een GitHub-sleutel
   // die enkel in zijn eigen browser bewaard wordt.
-  var GH = { owner: "Obscuritatis", repo: "AZT_Bowling", tak: "main", lijst: "data/edities.json" };
+  // Eigenaar en repository volgen uit het adres (eigenaar.github.io/repository), zodat een verhuis van de repository vanzelf werkt.
+  var GH = (function () {
+    var host = /^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname), deel = location.pathname.split("/")[1];
+    return { owner: host ? host[1] : "pz-wzc", repo: host && deel ? deel : "AZT_Bowling", tak: "main", lijst: "data/edities.json" };
+  })();
   function padVan(jaar) { return "data/" + jaar + ".json"; }
   var SLEUTEL_KEY = "azt-bowling-sleutel", ONGEPUB_KEY = "azt-bowling-ongepubliceerd";
   var alleenLezen = false, geenToegang = false, ongepubliceerd = false, publiceertNu = false, laatstGepubliceerd = "";
